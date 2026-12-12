@@ -1,5 +1,13 @@
 # LMGOfficalGames · roadmap
 
+## Proposed delivery order
+
+Use the linked checks to identify gaps first. If the current implementation already passes, record the evidence and skip the change. These proposals carry no release commitment.
+
+1. Record each game’s minimum host and RCC contents. [Checks 1.1 and 1.2](ARCHITECTURE.md#L15-L27)
+2. Resolve Pocket Factory status and scrolling regressions across viewport sizes. [Checks 2.1 and 2.2](ARCHITECTURE.md#L29-L41)
+3. Qualify copied saves before promoting the affected game bundle. [Checks 3.1 and 3.2](ARCHITECTURE.md#L43-L55)
+
 ## Verification plan
 
 Baseline `2654e93aa5`. Read the [architecture preamble](ARCHITECTURE.md#system-boundary) and [agent rules](AGENTS.md). These proposed checks track evidence separately from feature delivery. Existing release plans and policies retain their priority.
