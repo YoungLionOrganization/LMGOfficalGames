@@ -74,11 +74,19 @@ def build(game_dir, version, rcc):
     filename = f"{game_dir.name}-{version}.rcc"
     with tempfile.TemporaryDirectory(dir=dist) as temp_dir:
         package = Path(temp_dir) / filename
-        subprocess.run([str(executable), "--binary", "mod.qrc", "-o", str(package)],
+        # Android QtCore in LeoMiniGames 0.7.5 accepts zlib but not host-default Zstd.
+        subprocess.run([str(executable), "--binary", "--format-version", "3",
+                        "--compress-algo", "zlib", "--compress", "9", "mod.qrc", "-o", str(package)],
                        cwd=game_dir, check=True)
         if not package.is_file() or package.stat().st_size == 0:
             raise ValueError("rcc did not create a nonempty package.")
         with package.open("rb") as stream:
+            header = stream.read(24)
+            if (len(header) != 24 or header[:4] != b"qres"
+                    or int.from_bytes(header[4:8], "big") != 3
+                    or int.from_bytes(header[20:24], "big") not in (0, 1)):
+                raise ValueError("Expected an RCC v3 package with zlib or no compression.")
+            stream.seek(0)
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         checksum = package.with_suffix(".rcc.sha256")
         checksum.write_text(f"{digest}  {filename}\n", encoding="ascii", newline="\n")
