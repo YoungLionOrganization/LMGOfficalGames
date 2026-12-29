@@ -6,6 +6,7 @@ on:
     paths:
       - 'games/gem_cascade/**'
       - 'tools/build_game.py'
+      - 'tools/test_mobile.py'
       - '.github/workflows/gem_cascade.yml'
       - '.github/workflows/_build-game.yml'
       - '.gitattributes'
@@ -13,6 +14,7 @@ on:
     paths:
       - 'games/gem_cascade/**'
       - 'tools/build_game.py'
+      - 'tools/test_mobile.py'
       - '.github/workflows/gem_cascade.yml'
       - '.github/workflows/_build-game.yml'
       - '.gitattributes'
@@ -26,3 +28,21 @@ jobs:
     uses: ./.github/workflows/_build-game.yml
     with:
       game: gem_cascade
+
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Exercise the packaged game in Qt Quick
+        env:
+          GAME: gem_cascade
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mobile"
+          source "$RUNNER_TEMP/mobile/bin/activate"
+          python -m pip install PySide6-Essentials==6.9.3
+          export LMG_RCC="$(python -c 'from PySide6.QtCore import QLibraryInfo as Q; print(Q.path(Q.LibraryExecutablesPath))')/rcc"
+          python tools/build_game.py "$GAME"
+          python tools/test_mobile.py "$GAME"
