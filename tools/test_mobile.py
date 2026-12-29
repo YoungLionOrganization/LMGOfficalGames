@@ -193,6 +193,15 @@ def harvest_pocket():
     size(740, 360)
     wait(250)
     assert js("scroll.y") <= pos(11).y() < js("scroll.y + scroll.height")
+    js(
+        'worldSeed=7; var a=clone(plots);'
+        'a[0]={crop:"carrot",age:1,watered:false,fertilized:false};'
+        'a[1]={crop:"turnip",age:0,watered:true,fertilized:false};'
+        'a[2]={crop:"carrot",age:3,watered:false,fertilized:false};plots=a'
+    )
+    assert js(
+        'plotInfo(0).indexOf(tr("field_state_dry"))>=0 && farmGrid.children[0].dry && !farmGrid.children[1].dry && !farmGrid.children[2].dry'
+    )
     print("farm input PASS")
     size(360, 640)
     js("scroll.contentY=0; selectedPlot=0; GameSettings.reduced=true")

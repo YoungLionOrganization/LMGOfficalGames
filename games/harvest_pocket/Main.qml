@@ -280,7 +280,7 @@ FocusScope {
         var source = waterSourceForPlot(i, p)
         return "#" + (i+1) + " | " + tr(crop.key) + " | " +
                (isHarvestReady(i) ? tr("ready_to_harvest") :
-                tr("water_source_"+(source || "none")) + " | " + (crop.days-p.age) + " " + tr("days_unit")) +
+                (source ? tr("water_source_"+source) : tr("field_state_dry")) + " | " + (crop.days-p.age) + " " + tr("days_unit")) +
                (p.fertilized ? " | " + tr("field_state_fertilized") : "")
     }
 

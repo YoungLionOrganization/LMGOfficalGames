@@ -10,6 +10,7 @@ Item {
     property bool unlocked: true
     property bool sprinklerCovered: false
     property string waterSource: ""
+    readonly property bool dry: fieldState === "dry" || fieldState === "planted"
     property string fieldState: "empty"
     property int zoneIndex: 0
     property int zoneCoverage: 0
@@ -124,12 +125,13 @@ Item {
         width: 18; height: 18
         anchors.right: parent.right; anchors.top: parent.top
         anchors.margins: 4
-        source: root.waterSource === "sprinkler" ? Qt.resolvedUrl("assets/tools/sprinkler.svg")
+        source: root.dry ? Qt.resolvedUrl("assets/ui/warning.svg")
+              : root.waterSource === "sprinkler" ? Qt.resolvedUrl("assets/tools/sprinkler.svg")
               : (root.waterSource === "rain" ? Qt.resolvedUrl("assets/weather/rain.svg")
               : (root.waterSource === "storm" ? Qt.resolvedUrl("assets/weather/storm.svg")
               : Qt.resolvedUrl("assets/ui/water.svg")))
         fillMode: Image.PreserveAspectFit
-        visible: !!root.plotData && root.plotData.crop !== "" && root.waterSource.length > 0
+        visible: root.unlocked && !root.ready && (root.dry || root.waterSource.length > 0)
         cache: true
     }
     Image {
