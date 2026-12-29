@@ -3,13 +3,37 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
-const B = { console };
-vm.createContext(B);
-vm.runInContext(fs.readFileSync(path.join(root, 'js', 'BoardLogic.js'), 'utf8'), B, { filename: 'BoardLogic.js' });
+const code = fs.readFileSync(path.join(root, 'js', 'BoardLogic.js'), 'utf8');
+const B = vm.compileFunction(code + '\nreturn {NORMAL, NOVA, ROW, collapseAndRefill, colorBalance, enumerateLegalMoves, expandedPlanStats, findBestAction, findRuns, generateBoard, hasPlayableAction, moveScore, planAfterSwap};', [], {filename:'BoardLogic.js'})();
 function assert(c,m){if(!c)throw new Error(m)}
 function lcg(seed){let x=seed>>>0;return(lo,hi)=>{x=(1664525*x+1013904223)>>>0;return lo+(x%(hi-lo+1));}}
 function avg(a){return a.reduce((x,y)=>x+y,0)/Math.max(1,a.length)}
 const runs=Math.max(100,Number(process.env.GEM_CASCADE_GAMER_RUNS||400));
+// Fixed T board and isolated special. Verify the same first effect seen in play.
+{
+  const board = '0123450123410123450123450113150123410123450123450123450123450123'.split('').map(Number);
+  const specials = board.map(()=>B.NORMAL);
+  const context = {targetType:1, targetCount:2, collectedCount:2, ice:board.map(()=>0), movesLeft:1};
+  const move = B.planAfterSwap(board,specials,27,35,8,8);
+  const stats = () => B.expandedPlanStats(move.board,move.specials,move.plan,8,8,context);
+  assert(stats().objectiveHits===0,'completed colour still credited');
+  context.collectedCount=1;
+  assert(stats().objectiveHits===1,'excess hits still credited');
+  context.collectedCount=2;
+  context.targetBombs=1;
+  let action=B.findBestAction(board,specials,8,8,context);
+  assert(action.stats.created.bomb===1,'missing required Bomb');
+  assert(B.planAfterSwap(board,specials,...action.cells,8,8).plan.specialCreated.bomb===1,'hint and plan disagree');
+  context.targetBombs=0;
+  context.ice[27]=1;
+  assert(stats().iceHits===1,'creation should hit ice');
+  context.ice[27]=0;
+  context.ice[7]=1;
+  specials[0]=B.ROW;
+  action=B.findBestAction(board,specials,8,8,context);
+  assert(action.type==='activate' && action.cells[0]===0 && action.stats.iceHits===1,'last move should break remaining ice');
+  assert(action.stats.objectiveHits===0,'activation credited completed colour');
+}
 let moveCounts=[], spreads=[], refillSpreads=[], deadAfterRefill=0, objectiveWins=0;
 for(let t=1;t<=runs;t++){
   const rnd=lcg(t*17+3), g=B.generateBoard(8,8,6,rnd);

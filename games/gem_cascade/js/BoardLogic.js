@@ -362,6 +362,9 @@ function expandedPlanStats(board, specials, plan, cols, rows, context) {
     if (plan && plan.create) {
         for (k in plan.create) {
             if (!hasOwn(plan.create, k)) continue
+            // commitClear also removes ice under a newly created special.
+            var layers = context && context.ice ? Number(context.ice[k] || 0) : 0
+            if (layers > (hasOwn(clear,k) ? 1 : 0)) ++iceHits
             ++createdCount
             var kind = Number(plan.create[k].kind || NORMAL)
             if (kind === ROW || kind === COLUMN) ++created.line
@@ -374,11 +377,26 @@ function expandedPlanStats(board, specials, plan, cols, rows, context) {
         clear: clear,
         clearCount: clearCount,
         triggeredSpecials: triggeredSpecials,
-        objectiveHits: objectiveHits,
+        objectiveHits: Math.min(objectiveHits, Math.max(0, Number(context && context.targetCount || 0)
+                                                   - Number(context && context.collectedCount || 0))),
         iceHits: iceHits,
         created: created,
         createdCount: createdCount
     }
+}
+
+function goalScore(stats, context) {
+    if (!context) return 0
+    var bombs = Math.max(0, Number(context.targetBombs || 0) - Number(context.bombsCreated || 0))
+    var value = stats.objectiveHits * 56 + stats.iceHits * 52 + Math.min(bombs, stats.created.bomb) * 170
+    if (context.movesLeft <= 5) value += stats.objectiveHits * 24 + stats.iceHits * 28
+    if (context.movesLeft === 1) {
+        // On the last move prefer meeting every remaining deterministic objective.
+        var ice = (context.ice || []).reduce(function(n,x){return n+Number(x)},0)
+        var remaining = Number(context.targetCount || 0) - Number(context.collectedCount || 0)
+        if (stats.iceHits >= ice && stats.objectiveHits >= remaining && stats.created.bomb >= bombs) value += 10000
+    }
+    return value
 }
 
 function moveScore(board, specials, a, b, cols, rows, context) {
@@ -388,18 +406,8 @@ function moveScore(board, specials, a, b, cols, rows, context) {
     var score = stats.clearCount * 24 + stats.triggeredSpecials * 34
     score += stats.created.line * 80 + stats.created.bomb * 145 + stats.created.prism * 230 + stats.created.nova * 320
     if (after.combo) score += 520
-    score += stats.objectiveHits * 42 + stats.iceHits * 52
-
-    if (context) {
-        var bombNeeded = Number(context.targetBombs || 0) - Number(context.bombsCreated || 0)
-        if (bombNeeded > 0) score += stats.created.bomb * 170
-        var collectRemaining = Math.max(0, Number(context.targetCount || 0) - Number(context.collectedCount || 0))
-        if (collectRemaining > 0) score += Math.min(collectRemaining, stats.objectiveHits) * 14
-        if (Number(context.movesLeft || 99) <= 5) {
-            score += stats.objectiveHits * 24 + stats.iceHits * 28
-            if (after.combo) score += 90
-        }
-    }
+    score += goalScore(stats, context)
+    if (after.combo && context && context.movesLeft <= 5) score += 90
 
     // A small centre preference keeps hints readable and usually opens more
     // crossing geometry without dominating objective/special scoring.
@@ -414,7 +422,7 @@ function activationScore(board, specials, p, cols, rows, context) {
     if (!plan) return -1000000000
     var stats = expandedPlanStats(board, specials, plan, cols, rows, context)
     var kind = Number(specials[p] || NORMAL)
-    var score = stats.clearCount * 22 + stats.triggeredSpecials * 38 + stats.objectiveHits * 42 + stats.iceHits * 52
+    var score = stats.clearCount * 22 + stats.triggeredSpecials * 38 + goalScore(stats, context)
     if (kind === ROW || kind === COLUMN) score += 55
     else if (kind === BOMB) score += 125
     else if (kind === PRISM) score += 180
@@ -438,6 +446,12 @@ function findBestAction(board, specials, cols, rows, context) {
         if (Number(specials[i] || NORMAL) === NORMAL) continue
         score = activationScore(board, specials, i, cols, rows, context)
         if (!best || score > best.score) best = { type: "activate", cells: [i], score: score }
+    }
+    if (best) {
+        var a = best.cells[0], b = best.cells[1]
+        var after = best.type === "swap" ? planAfterSwap(board, specials, a, b, cols, rows) :
+                    {board:board, specials:specials, plan:singleSpecialPlan(board, specials, a, cols, rows)}
+        best.stats = expandedPlanStats(after.board, after.specials, after.plan, cols, rows, context)
     }
     return best
 }

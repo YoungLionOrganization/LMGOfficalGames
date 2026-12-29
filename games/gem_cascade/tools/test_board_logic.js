@@ -4,10 +4,7 @@ const vm = require('vm');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'js', 'BoardLogic.js'), 'utf8');
-const B = { console };
-vm.createContext(B);
-vm.runInContext(code, B, { filename: 'BoardLogic.js' });
-
+const B = vm.compileFunction(code + '\nreturn {BOMB, COLUMN, NORMAL, NOVA, PRISM, ROW, buildMatchPlan, collapseAndRefill, comboPlan, expandSpecials, findPossibleMove, findRuns, generateBoard, isLegalSwap, shufflePairs, singleSpecialPlan, swapPair};', [], {filename:'BoardLogic.js'})();
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 function empty(cols, rows) { return Array(cols * rows).fill(-1); }
 function normal(n) { return Array(n).fill(B.NORMAL); }

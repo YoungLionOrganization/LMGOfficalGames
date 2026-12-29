@@ -56,5 +56,10 @@
   "vibration_off": "振动关闭",
   "vibration_on": "振动开启",
   "hint_best_move": "已高亮最佳移动",
-  "hint_best_special": "最佳操作：激活这个特殊宝石"
+  "hint_best_special": "最佳操作：激活这个特殊宝石",
+  "hit_ice": "冰层 −%1",
+  "hit_target": "目标 +%1",
+  "hit_gems": "宝石 ×%1",
+  "right_move": "向右",
+  "down_move": "向下"
 }

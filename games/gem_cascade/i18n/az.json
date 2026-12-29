@@ -56,5 +56,10 @@
   "vibration_off": "Titrəmə söndürülüb",
   "vibration_on": "Titrəmə açıq",
   "hint_best_move": "Ən yaxşı gediş vurğulandı",
-  "hint_best_special": "Ən yaxşı hərəkət: bu xüsusi daşı aktivləşdir"
+  "hint_best_special": "Ən yaxşı hərəkət: bu xüsusi daşı aktivləşdir",
+  "hit_ice": "Buz qatı −%1",
+  "hit_target": "Hədəf +%1",
+  "hit_gems": "Daş ×%1",
+  "right_move": "Sağa",
+  "down_move": "Aşağı"
 }

@@ -56,5 +56,10 @@
   "vibration_off": "Vibration aus",
   "vibration_on": "Vibration an",
   "hint_best_move": "Bester Zug hervorgehoben",
-  "hint_best_special": "Beste Aktion: Diesen Spezialstein aktivieren"
+  "hint_best_special": "Beste Aktion: Diesen Spezialstein aktivieren",
+  "hit_ice": "Eisschichten −%1",
+  "hit_target": "Ziel +%1",
+  "hit_gems": "Steine ×%1",
+  "right_move": "Rechts",
+  "down_move": "Unten"
 }

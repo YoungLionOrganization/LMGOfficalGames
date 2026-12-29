@@ -56,5 +56,10 @@
   "vibration_off": "Vibration off",
   "vibration_on": "Vibration on",
   "hint_best_move": "Best move highlighted",
-  "hint_best_special": "Best action: activate this special"
+  "hint_best_special": "Best action: activate this special",
+  "hit_ice": "Ice layers −%1",
+  "hit_target": "Target +%1",
+  "hit_gems": "Gems ×%1",
+  "right_move": "Right",
+  "down_move": "Down"
 }

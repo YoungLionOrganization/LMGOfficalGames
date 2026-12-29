@@ -344,6 +344,12 @@ def validate_node_regressions():
             summary=cp.stdout.strip().splitlines()[-1] if cp.stdout.strip() else "PASS"
             ok(f"{label}: {summary}")
 
+    if node:
+        cp = subprocess.run([node, str(ROOT/"tools/test_campaign_balance.js"), "--intersections"],
+                            cwd=ROOT, text=True, capture_output=True, timeout=180)
+        if cp.returncode: fail("Campaign intersection audit failed: " + cp.stderr[-1200:])
+        else: ok("500 seeded opening, refill, shuffle and booster-free campaign trials")
+
 def validate_build_and_postbuild_contract():
     required_files=[
         ROOT/"tools/qt_rcc_smoke/CMakeLists.txt",

@@ -56,5 +56,10 @@
   "vibration_off": "Titreşim kapalı",
   "vibration_on": "Titreşim açık",
   "hint_best_move": "En iyi hamle vurgulandı",
-  "hint_best_special": "En iyi hareket: bu özel taşı etkinleştir"
+  "hint_best_special": "En iyi hareket: bu özel taşı etkinleştir",
+  "hit_ice": "Buz katmanı −%1",
+  "hit_target": "Hedef +%1",
+  "hit_gems": "Taş ×%1",
+  "right_move": "Sağa",
+  "down_move": "Aşağı"
 }

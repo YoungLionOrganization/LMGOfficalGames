@@ -644,13 +644,15 @@ FocusScope {
         var action = BoardLogic.findBestAction(board, specials, cols, rows, decisionContext())
         if (!action || !action.cells || action.cells.length === 0) { startShuffle(false); return }
         hintCells = action.cells.slice()
-        selected = action.cells[0]
-        cursor = action.cells.length > 1 ? action.cells[1] : action.cells[0]
-        gameState = "Selecting"
-        if (action.type === "activate")
-            message = tr("hint_best_special", "Best action: activate this special")
-        else
-            message = tr("hint_best_move", "Best move highlighted")
+        var effect = action.stats
+        var reason = effect.created.bomb && bombsCreated < targetBombs ? "Bomb +1" :
+                     effect.iceHits ? tr("hit_ice","Ice -%1").replace("%1",effect.iceHits) :
+                     effect.objectiveHits ? tr("hit_target","Target +%1").replace("%1",effect.objectiveHits) :
+                     tr("hit_gems","Gems x%1").replace("%1",effect.clearCount)
+        var a = action.cells[0]
+        var direction = action.type === "activate" ? tr("hint_best_special","Activate") :
+                        (action.cells[1] === a+1 ? tr("right_move","Right") : tr("down_move","Down"))
+        message = (yOf(a)+1)+","+(xOf(a)+1)+" "+direction+" | "+reason
     }
     function startShuffle(consumeBooster) {
         if (gameState === "Shuffling") return

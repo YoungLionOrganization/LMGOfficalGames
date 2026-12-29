@@ -56,5 +56,10 @@
   "vibration_off": "振動 オフ",
   "vibration_on": "振動 オン",
   "hint_best_move": "最適な手をハイライトしました",
-  "hint_best_special": "最適な行動: この特殊ジェムを発動"
+  "hint_best_special": "最適な行動: この特殊ジェムを発動",
+  "hit_ice": "氷 −%1",
+  "hit_target": "目標 +%1",
+  "hit_gems": "宝石 ×%1",
+  "right_move": "右へ",
+  "down_move": "下へ"
 }

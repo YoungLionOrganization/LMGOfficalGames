@@ -56,5 +56,10 @@
   "vibration_off": "Vibración desactivada",
   "vibration_on": "Vibración activada",
   "hint_best_move": "Mejor movimiento resaltado",
-  "hint_best_special": "Mejor acción: activa esta gema especial"
+  "hint_best_special": "Mejor acción: activa esta gema especial",
+  "hit_ice": "Capas de hielo −%1",
+  "hit_target": "Objetivo +%1",
+  "hit_gems": "Gemas ×%1",
+  "right_move": "Derecha",
+  "down_move": "Abajo"
 }

@@ -56,5 +56,10 @@
   "vibration_off": "Vibração desligada",
   "vibration_on": "Vibração ligada",
   "hint_best_move": "Melhor jogada destacada",
-  "hint_best_special": "Melhor ação: ative esta gema especial"
+  "hint_best_special": "Melhor ação: ative esta gema especial",
+  "hit_ice": "Camadas de gelo −%1",
+  "hit_target": "Meta +%1",
+  "hit_gems": "Gemas ×%1",
+  "right_move": "Direita",
+  "down_move": "Baixo"
 }
