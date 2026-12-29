@@ -1337,6 +1337,7 @@ FocusScope {
                 Repeater {
                     model: 3
                     UiButton {
+                        hapticsEnabled: root.vibrationEnabled
                         themeRevision: root.themeRevision
                         width: (actions.width-8)/3; height: 48
                         primary: root.lesson===index
@@ -1349,22 +1350,25 @@ FocusScope {
             Row {
                 visible: !root.practicing
                 spacing: 4
-                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_hammer_short", "Hammer"); count: Number(root.boosters.hammer || 0); active: root.boosterMode === "hammer"; iconSource: Qt.resolvedUrl("assets/icons/booster_hammer.svg"); onActivated: root.activateBooster("hammer") }
-                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_shuffle_short", "Shuffle"); count: Number(root.boosters.shuffle || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_shuffle.svg"); onActivated: root.activateBooster("shuffle") }
-                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_cross_short", "Cross"); count: Number(root.boosters.cross || 0); active: root.boosterMode === "cross"; iconSource: Qt.resolvedUrl("assets/icons/booster_cross.svg"); onActivated: root.activateBooster("cross") }
-                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_extra_short", "+5"); count: Number(root.boosters.extra || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_extra.svg"); onActivated: root.activateBooster("extra") }
+                Components.BoosterButton { hapticsEnabled: root.vibrationEnabled; themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_hammer_short", "Hammer"); count: Number(root.boosters.hammer || 0); active: root.boosterMode === "hammer"; iconSource: Qt.resolvedUrl("assets/icons/booster_hammer.svg"); onActivated: root.activateBooster("hammer") }
+                Components.BoosterButton { hapticsEnabled: root.vibrationEnabled; themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_shuffle_short", "Shuffle"); count: Number(root.boosters.shuffle || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_shuffle.svg"); onActivated: root.activateBooster("shuffle") }
+                Components.BoosterButton { hapticsEnabled: root.vibrationEnabled; themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_cross_short", "Cross"); count: Number(root.boosters.cross || 0); active: root.boosterMode === "cross"; iconSource: Qt.resolvedUrl("assets/icons/booster_cross.svg"); onActivated: root.activateBooster("cross") }
+                Components.BoosterButton { hapticsEnabled: root.vibrationEnabled; themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_extra_short", "+5"); count: Number(root.boosters.extra || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_extra.svg"); onActivated: root.activateBooster("extra") }
             }
             Row {
                 spacing: 4
                 readonly property real cell: (actions.width-8)/3
                 UiButton {
+                    hapticsEnabled: root.vibrationEnabled
                     themeRevision: root.themeRevision
                     width: parent.cell; height: 48
+                    id: hintButton
                     enabled: root.inputReady && (root.showHints || root.practicing) && !root.boosterMode
                     text: root.tr("hint_button","Hint")
                     onActivated: root.hintPair()
                 }
                 UiButton {
+                    hapticsEnabled: root.vibrationEnabled
                     themeRevision: root.themeRevision
                     width: parent.cell; height: 48
                     enabled: root.inputReady || root.levelComplete || root.gameOver || (root.practicing && root.solved)
@@ -1381,6 +1385,7 @@ FocusScope {
                     }
                 }
                 UiButton {
+                    hapticsEnabled: root.vibrationEnabled
                     themeRevision: root.themeRevision
                     width: parent.cell; height: 48
                     enabled: root.inputReady || root.practicing
@@ -1430,19 +1435,21 @@ FocusScope {
                     width: parent.width
                     spacing: root.themeNumber("alias.button.gap")
                     UiButton {
+                        hapticsEnabled: root.vibrationEnabled
                         themeRevision: root.themeRevision
                         width: Math.max(1, (parent.width - parent.spacing) / 2)
                         text: root.soundEnabled ? root.tr("sound_on", "Sound on") : root.tr("sound_off", "Sound off")
                         onActivated: root.toggleSoundPreference()
                     }
                     UiButton {
+                        hapticsEnabled: root.vibrationEnabled
                         themeRevision: root.themeRevision
                         width: Math.max(1, (parent.width - parent.spacing) / 2)
                         text: root.vibrationEnabled ? root.tr("vibration_on", "Vibration on") : root.tr("vibration_off", "Vibration off")
                         onActivated: root.toggleVibrationPreference()
                     }
                 }
-                UiButton { themeRevision: root.themeRevision; width: parent.width; text: root.tr("resume", "Resume"); primary: true; onActivated: root.togglePause() }
+                UiButton { hapticsEnabled: root.vibrationEnabled; themeRevision: root.themeRevision; width: parent.width; text: root.tr("resume", "Resume"); primary: true; onActivated: root.togglePause() }
             }
         }
     }
@@ -1450,6 +1457,7 @@ FocusScope {
     Components.TutorialOverlay {
         themeRevision: root.themeRevision
         id: tutorial
+        vibrationEnabled: root.vibrationEnabled
         onWorkshop: root.startLesson(0)
         translate: function(k, f) { return root.tr(k, f) }
         onFinished: { root.tutorialCompleted = true; root.markDirty(true) }

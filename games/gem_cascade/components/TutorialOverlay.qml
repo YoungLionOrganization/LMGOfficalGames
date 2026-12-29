@@ -3,6 +3,7 @@ import ".."
 Rectangle {
     id: root
     property bool open: false
+    property bool vibrationEnabled: true
     property int page: 0
     property int themeRevision: 0
     property var translate: function(k, f) { return f }
@@ -49,6 +50,7 @@ Rectangle {
                 colorToken: "color.textMuted"
             }
             UiButton {
+                hapticsEnabled: root.vibrationEnabled
                 width: parent.width; height: 48
                 themeRevision: root.themeRevision
                 text: root.translate("workshop","Workshop")
@@ -57,8 +59,8 @@ Rectangle {
             Row {
                 width: parent.width
                 spacing: root.themeNumber("alias.button.gap")
-                UiButton { width:(parent.width-parent.spacing)/2; height:48; themeRevision: root.themeRevision; text: root.translate("close", "Close"); onActivated: { root.open = false; root.dismissed() } }
-                UiButton { themeRevision: root.themeRevision;
+                UiButton { hapticsEnabled: root.vibrationEnabled; width:(parent.width-parent.spacing)/2; height:48; themeRevision: root.themeRevision; text: root.translate("close", "Close"); onActivated: { root.open = false; root.dismissed() } }
+                UiButton { hapticsEnabled: root.vibrationEnabled; themeRevision: root.themeRevision;
                     width:(parent.width-parent.spacing)/2; height:48
                     primary: true
                     text: root.page < 3 ? root.translate("next", "Next") : root.translate("got_it", "Got it")

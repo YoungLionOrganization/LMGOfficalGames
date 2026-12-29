@@ -6,7 +6,7 @@ UiPanel {
     property bool compact: false
     property string shortcutText: ""
     signal activated()
-    readonly property bool hapticsEnabled: settingBool("haptics", true)
+    property bool hapticsEnabled: settingBool("haptics", true)
     function settingBool(key, fallback) {
         try {
             if (typeof GameSettings !== "undefined") {

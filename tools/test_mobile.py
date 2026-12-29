@@ -194,7 +194,7 @@ def harvest_pocket():
     wait(250)
     assert js("scroll.y") <= pos(11).y() < js("scroll.y + scroll.height")
     js(
-        'worldSeed=7; var a=clone(plots);'
+        "worldSeed=7; var a=clone(plots);"
         'a[0]={crop:"carrot",age:1,watered:false,fertilized:false};'
         'a[1]={crop:"turnip",age:0,watered:true,fertilized:false};'
         'a[2]={crop:"carrot",age:3,watered:false,fertilized:false};plots=a'
@@ -356,6 +356,14 @@ def gem_cascade():
     svc.setProperty("reduced", True)
     js("startLevel(120,true);toggleVibrationPreference();toggleSoundPreference()")
     assert js("!soundEnabled && !vibrationEnabled && reducedMotion")
+    pulses = js("Haptics.pulses")
+    wait(100)
+    click(
+        *js(
+            "var p=hintButton.mapToItem(root,hintButton.width/2,hintButton.height/2);[p.x,p.y]"
+        )
+    )
+    assert js("hintCells.length>0") and js("Haptics.pulses") == pulses
     for locale in ["tr", "de", "az", "en", "fr", "ru", "ja", "pt", "es", "zh"]:
         lang(locale, 1.3)
         for w, h in [(320, 568), (640, 360)]:
