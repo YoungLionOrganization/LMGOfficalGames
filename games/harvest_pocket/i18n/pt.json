@@ -277,5 +277,10 @@
   "sow": "Plantar",
   "irrigate": "Regar",
   "pick": "Colher",
-  "dismiss": "Fechar"
+  "dismiss": "Fechar",
+  "track": "Acompanhar",
+  "in_field": "No campo",
+  "estimate": "Colheita prevista",
+  "missing": "Falta",
+  "surplus": "Vender excedente"
 }

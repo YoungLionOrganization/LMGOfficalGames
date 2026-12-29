@@ -277,5 +277,10 @@
   "sow": "Ək",
   "irrigate": "Suvar",
   "pick": "Yığ",
-  "dismiss": "Bağla"
+  "dismiss": "Bağla",
+  "track": "İzlə",
+  "in_field": "Sahədə",
+  "estimate": "Təxmini məhsul",
+  "missing": "Çatışmır",
+  "surplus": "Artığını sat"
 }

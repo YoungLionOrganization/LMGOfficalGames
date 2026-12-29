@@ -266,6 +266,33 @@ ok(c.applySnapshot(roundTrip) === true, 'canonical snapshot round-trip apply fai
 ok(c.repairRevision === 3 && c.plots[0].crop === 'carrot' && c.plots[0].age === 3 && c.energy === 6, 'canonical snapshot round-trip lost state');
 
 // Rich-state randomized action audit using the same QML functions.
+// Forecast the guaranteed base yield only, without mutating inventory.
+c.initializeFreshGame(); c.worldSeed = 7; c.reputation = 20;
+c.orders = [{item:'carrot', status:'accepted', amount:6, special:true, expiresDay:c.day+1},
+            {item:'carrot', status:'accepted', amount:2}];
+c.addCropInventory('carrot',2,'normal');
+for(let i=0;i<3;i++) c.plots[i]={crop:'carrot',age:2,watered:true,fertilized:false};
+let plan=c.orderPlan(c.orders[0]);
+ok(plan.stock===2 && plan.growing===3 && plan.estimate===3 && plan.missing===1,'order shortfall');
+c.orders[0].expiresDay=c.day;
+ok(c.orderPlan(c.orders[0]).estimate===0 && c.expiringOrders()===1,'expired growth');
+ok(c.saleQuote('carrot',true).count===0,'understock cannot be surplus');
+c.addCropInventory('carrot',7,'fine'); c.addCropInventory('carrot',1,'perfect');
+const unsold=JSON.stringify(c.snapshot());
+const quote=c.saleQuote('carrot',true);
+ok(quote.count===2 && quote.units.perfect===1 && quote.units.fine===1 && JSON.stringify(c.snapshot())===unsold,'surplus preview');
+const cash=c.coins; c.executeSale('carrot',true);
+ok(c.coins===cash+quote.total && c.inventory.carrot===8 && !c.qualityInventory.carrot.perfect,'sale quote mismatch');
+c.energy=1; c.wateringTier=3; c.sprinklerLevel=0;
+while(['rain','storm'].includes(c.weather)) c.worldSeed++;
+for(let i=0;i<10;i++) c.plots[i]={crop:'carrot',age:0,watered:false,fertilized:false};
+const planned=c.batchPlan('water'); c.batchWaterAllDry();
+ok(c.energy===0 && planned.cost===1 && planned.targets.length===c.plots.filter(p=>p.watered).length,'partial water plan');
+c.GameSave.save=()=>false; c.saveDirty=true; const dayBefore=c.day;
+c.commitNextDay();
+ok(c.saveDirty && c.day===dayBefore+1,'host refused write must remain dirty');
+c.GameSave.save=()=>true; c.background();
+ok(!c.saveDirty && c.day===dayBefore+1,'retry must not advance time');
 c.initializeFreshGame(); c.gameLoaded = true; c.coins = 10000000; c.farmLevel = 20; c.reputation = 100;
 c.landStage = 4; c.wateringTier = 5; c.sprinklerLevel = 2; c.greenhouseLevel = 2;
 c.coopLevel = 5; c.barnLevel = 5; c.apiaryLevel = 5;

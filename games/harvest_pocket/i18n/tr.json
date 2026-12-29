@@ -277,5 +277,10 @@
   "sow": "Ek",
   "irrigate": "Sula",
   "pick": "Hasat",
-  "dismiss": "Kapat"
+  "dismiss": "Kapat",
+  "track": "Takip et",
+  "in_field": "Tarlada",
+  "estimate": "Tahmini hasat",
+  "missing": "Eksik",
+  "surplus": "Fazlayı sat"
 }

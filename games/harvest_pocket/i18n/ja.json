@@ -277,5 +277,10 @@
   "sow": "植える",
   "irrigate": "水やり",
   "pick": "収穫",
-  "dismiss": "閉じる"
+  "dismiss": "閉じる",
+  "track": "追跡",
+  "in_field": "栽培中",
+  "estimate": "収穫見込み",
+  "missing": "不足",
+  "surplus": "余剰分を売る"
 }

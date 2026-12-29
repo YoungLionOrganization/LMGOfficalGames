@@ -277,5 +277,10 @@
   "sow": "Säen",
   "irrigate": "Gießen",
   "pick": "Ernten",
-  "dismiss": "Schließen"
+  "dismiss": "Schließen",
+  "track": "Verfolgen",
+  "in_field": "Auf dem Feld",
+  "estimate": "Ernteprognose",
+  "missing": "Fehlmenge",
+  "surplus": "Überschuss verkaufen"
 }

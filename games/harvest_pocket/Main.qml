@@ -830,9 +830,10 @@ FocusScope {
             GameSave.set("coins", coins)
             GameSave.set("farmLevel", farmLevel)
             GameSave.set("reputation", reputation)
-            GameSave.save("autosave")
-            saveDirty = false
+            saveDirty = GameSave.save("autosave") === false
+            if (saveDirty) message = tr("msg_save_failed")
         } catch (e) {
+            saveDirty = true
             message = tr("msg_save_failed")
         }
     }
@@ -1364,21 +1365,40 @@ FocusScope {
 
 
 
+    function batchPlan(kind) {
+        var candidates = []
+        for (var i=0; i<activePlotCount; i++) {
+            var p = plotState(i)
+            if (!p.crop) continue
+            var ready = isHarvestReady(i)
+            if (kind === "harvest" ? ready : !ready && (kind === "water" ? !effectiveWatered(i,p) :
+                !p.fertilized && irrigationZoneForPlot(i) === selectedIrrigationZone)) candidates.push(i)
+        }
+        var perEnergy = kind === "water" ? FarmData.wateringCounts[wateringTier-1] : 1
+        var possible = Math.min(candidates.length, Math.max(0, Math.floor(energy)) * perEnergy)
+        var energyCost = Math.ceil(possible / perEnergy)
+        if (kind === "fertilize") {
+            possible = Math.floor(Number(inventory.fertilizer || 0))
+            energyCost = 0
+        }
+        return {targets:candidates.slice(0, possible), count:candidates.length, cost:energyCost}
+    }
+
+    function batchText(kind) {
+        var plan = batchPlan(kind)
+        var ids = plan.targets.map(function(i){return "#"+(i+1)})
+        return plan.targets.length+"/"+plan.count+" | "+tr("energy")+" "+plan.cost+
+               (kind === "fertilize" ? " | "+tr("fertilize")+" "+ids.length : "")+" | "+ids.join(", ")
+    }
+
     function batchWaterAllDry() {
         if (!batchWaterUnlocked) { message = tr("msg_batch_water_locked"); return }
-        var candidates = []
-        for (var i=0; i<activePlotCount; ++i) {
-            var p = plotState(i)
-            if (!p || p.crop === "") continue
-            var d = cropDef(p.crop)
-            if (Number(p.age || 0) >= Number(d.days || 1)) continue
-            if (!effectiveWatered(i, p)) candidates.push(i)
-        }
-        if (candidates.length === 0) { message = tr("msg_no_dry_fields"); return }
-        var perEnergy = Math.max(1, Number(FarmData.wateringCounts[Math.max(0, wateringTier - 1)] || 1))
-        var possible = Math.min(candidates.length, Math.max(0, Math.floor(energy)) * perEnergy)
+        var plan = batchPlan("water")
+        var candidates = plan.targets
+        if (!plan.count) { message = tr("msg_no_dry_fields"); return }
+        var possible = candidates.length
         if (possible <= 0) { message = tr("msg_no_energy"); root.haptic("light"); return }
-        var energyCost = Math.ceil(possible / perEnergy)
+        var energyCost = plan.cost
         var next = clone(plots)
         for (var w=0; w<possible; ++w) next[candidates[w]].watered = true
         plots = next
@@ -1394,10 +1414,10 @@ FocusScope {
 
     function batchHarvestAllReady() {
         if (!batchHarvestUnlocked) { message = tr("msg_batch_harvest_locked"); return }
-        var candidates = []
-        for (var i=0; i<activePlotCount; ++i) if (isHarvestReady(i)) candidates.push(i)
-        if (candidates.length === 0) { message = tr("msg_no_ready_fields"); return }
-        var limit = Math.min(candidates.length, Math.max(0, Math.floor(energy)))
+        var plan = batchPlan("harvest")
+        var candidates = plan.targets
+        if (!plan.count) { message = tr("msg_no_ready_fields"); return }
+        var limit = candidates.length
         if (limit <= 0) { message = tr("msg_no_energy"); root.haptic("light"); return }
 
         var before = clone(snapshot())
@@ -1437,14 +1457,8 @@ FocusScope {
         var available = Math.max(0, Math.floor(Number(inventory.fertilizer || 0)))
         if (available <= 0) { message = tr("msg_no_fertilizer"); return }
         var zone = selectedIrrigationZone
-        var start = zone * 8
-        var end = Math.min(activePlotCount, start + 8)
-        var targets = []
-        for (var i=start; i<end; ++i) {
-            var p = plotState(i)
-            if (p && p.crop !== "" && !p.fertilized && !isHarvestReady(i)) targets.push(i)
-        }
-        var count = Math.min(targets.length, available)
+        var targets = batchPlan("fertilize").targets
+        var count = targets.length
         if (count <= 0) { message = tr("msg_no_fertilizable_fields"); return }
         var next = clone(plots)
         for (var f=0; f<count; ++f) next[targets[f]].fertilized = true
@@ -1505,43 +1519,105 @@ FocusScope {
         markDirty(false)
     }
 
-    function bestQualityAvailable(id) {
-        var q = qualityInventory[id] || {normal:0,fine:0,premium:0,perfect:0}
-        if (Number(q.perfect||0)>0) return "perfect"
-        if (Number(q.premium||0)>0) return "premium"
-        if (Number(q.fine||0)>0) return "fine"
-        return "normal"
+    property string saleItem: ""
+    property int trackedId: -1
+    readonly property var trackedOrder: orders.find(function(o) {
+        return o && o.id === root.trackedId && o.status === "accepted"
+    }) || null
+
+    function orderPlan(o) {
+        var stock = Number(inventory[o.item] || 0)
+        var growing = 0, estimate = 0
+        var left = o.special ? o.expiresDay - day : Infinity
+        for (var i=0; i<activePlotCount; i++) {
+            var p = plotState(i)
+            if (p.crop !== o.item) continue
+            growing++
+            // Seasons constrain planting only. Existing plants survive the season.
+            // Assume future watering, but never credit a dry day or random bonus.
+            var days = Math.max(0, cropDef(p.crop).days - p.age)
+            if (days && !effectiveWatered(i,p)) days++
+            if (days <= left) estimate += p.fertilized ? 2 : 1
+        }
+        return {stock:stock, growing:growing, estimate:estimate, missing:Math.max(0, o.amount-stock-estimate)}
     }
 
-    function removeQualityUnit(id, quality) {
-        var qi = clone(qualityInventory)
-        if (qi[id] && Number(qi[id][quality] || 0)>0) qi[id][quality] = Number(qi[id][quality] || 0)-1
-        qualityInventory = qi
+    function orderSummary(o) {
+        if (!o) return ""
+        var plan = orderPlan(o)
+        return tr(FarmData.itemKey(o.item))+" | "+tr("stock")+" "+plan.stock+"/"+o.amount+
+               " | "+tr("in_field")+" "+plan.growing+" | "+tr("estimate")+" ~"+plan.estimate+
+               " | "+tr("missing")+" "+plan.missing+" "+orderExpiryText(o)
     }
 
-    function sellItem(id) {
-        var n = finiteNumber(inventory[id], 0)
-        if (n <= 0) return
+    function trackOrder(o) {
+        trackedId = o.id
+        for (var i=0; i<FarmData.crops.length; ++i) {
+            var crop = FarmData.crops[i]
+            if (crop.id !== o.item) continue
+            showAllCrops = !cropNaturallyInSeason(crop)
+            selectedSeed = i
+            switchTab(0)
+            return
+        }
+        for (var j=0; j<FarmData.recipes.length; ++j) {
+            if (FarmData.recipes[j].output !== o.item) continue
+            var card = recipes.itemAt(j)
+            if (card) offsets[3] = card.y
+            switchTab(3)
+            return
+        }
+        switchTab(1)
+    }
+
+    function expiringOrders() {
+        return orders.filter(function(o) {
+            return o && o.status === "accepted" && o.special && o.expiresDay === day
+        }).length
+    }
+
+    function saleQuote(id, surplus) {
+        var stock = Number(inventory[id] || 0)
+        var reserved = 0
+        for (var i=0; i<orders.length; i++) {
+            var o = orders[i]
+            if (o && o.item === id && o.status === "accepted") reserved += o.amount
+        }
+        var count = surplus ? Math.max(0, stock-reserved) : Math.min(stock, 1)
+        var left = count, total = 0, units = {}, parts = []
+        var grades = ["perfect", "premium", "fine", "normal"]
+        var q = qualityInventory[id]
+        var price = marketPrice(id)
+        for (var j=0; j<grades.length && left>0; ++j) {
+            var grade = grades[j]
+            var n = grade === "normal" ? left : Math.min(left, Number(q && q[grade] || 0))
+            if (!n) continue
+            units[grade] = n
+            total += n * Math.max(1, Math.round(price * (q ? qualityMultiplier(grade) : 1)))
+            parts.push(n + (q ? " "+tr("quality_"+grade) : ""))
+            left -= n
+        }
+        return {count:count, total:total, units:units, text:parts.join(" + ")+" = "+fmt(total)+" "+tr("coins")}
+    }
+
+    function sellItem(id) { executeSale(id, false) }
+
+    function executeSale(id, surplus) {
+        var quote = saleQuote(id, surplus)
+        if (!quote.count) return
         var before = clone(snapshot())
         try {
-            var basePrice = marketPrice(id)
-            var quality = "normal"
-            var isCrop = isCropId(id)
+            var earned = quote.total
             var inv = clone(inventory)
             var qi = clone(qualityInventory)
-            if (isCrop) {
-                quality = bestQualityAvailable(id)
-                if (!qi[id]) qi[id] = {normal:0, fine:0, premium:0, perfect:0}
-                if (Math.max(0, finiteNumber(qi[id][quality], 0)) <= 0) quality = "normal"
-                if (Math.max(0, finiteNumber(qi[id][quality], 0)) > 0)
-                    qi[id][quality] = Math.max(0, finiteNumber(qi[id][quality], 0) - 1)
+            if (qi[id]) {
+                for (var grade in quote.units) qi[id][grade] -= quote.units[grade]
             }
-            inv[id] = Math.max(0, n - 1)
-            var earned = Math.max(1, Math.round(basePrice * (isCrop ? qualityMultiplier(quality) : 1)))
+            inv[id] -= quote.count
             inventory = inv
             qualityInventory = qi
             coins += earned
-            addStat("sold", 1)
+            addStat("sold", quote.count)
             try { GameStats.submitHighScore(coins, "coins") } catch (e) {}
             message = tr("msg_sold") + " " + tr(FarmData.itemKey(id)) + " +" + earned
             showReward("+" + earned + " " + tr("coins"), Qt.resolvedUrl("assets/ui/coin.svg"), "color.special")
@@ -1711,7 +1787,7 @@ FocusScope {
     function dryOutdoorCropCount() {
         var dry = 0
         for (var i=0; i<activePlotCount; ++i) {
-            var p = plots[i]
+            var p = plotState(i)
             if (p.crop === "") continue
             var def = cropDef(p.crop)
             if (Number(p.age || 0) >= Number(def.days || 1)) continue
@@ -1720,9 +1796,16 @@ FocusScope {
         return dry
     }
 
+    function riskText() {
+        var risks = []
+        if (dryOutdoorCropCount()) risks.push(tr("msg_next_day_warning"))
+        if (expiringOrders()) risks.push(tr("expires_today")+" "+expiringOrders())
+        return risks.join(" | ")
+    }
+
     function triggerNextDayWarning() {
         nextDayWarningArmed = true
-        message = tr("msg_next_day_warning")
+        message = riskText()
         warningEdge.restart()
         if (!reducedMotion) warningShake.restart()
         root.haptic("heavy")
@@ -1758,7 +1841,7 @@ FocusScope {
     function nextDay() {
         if (nextDayTransitionRunning) return
         var dry = dryOutdoorCropCount()
-        if (dry > 0 && !nextDayWarningArmed) {
+        if ((dry > 0 || expiringOrders() > 0) && !nextDayWarningArmed) {
             triggerNextDayWarning()
             return
         }
@@ -2454,6 +2537,13 @@ FocusScope {
                 visible: activeTab === 0
 
                 UiText {
+                    visible: !!root.trackedOrder
+                    width: parent.width
+                    text: root.orderSummary(root.trackedOrder)
+                    colorToken: "color.accent"
+                    TapHandler { onTapped: root.openPanel("seeds") }
+                }
+                UiText {
                     width: parent.width
                     text: root.plotInfo(root.selectedPlot)
                     font.bold: true
@@ -2490,6 +2580,7 @@ FocusScope {
                                 greenhouseCovered: index < Math.min(root.activePlotCount, root.greenhouseCount)
                                 ready: root.isHarvestReady(index)
                                 revision: root.gestureRevision
+                                blocked: firstPoint.active && extraPoint.active
                                 onInspect: function(i) { root.selectedPlot=i; root.openPanel("tools") }
                                 reducedMotion: root.reducedMotion || root.visualQuality==="low"
                                 animationPulse: root.animationPulse
@@ -2561,7 +2652,7 @@ FocusScope {
                                 text:tr("water_all_dry")
                                 subText: root.batchWaterUnlocked ? (root.dryFieldCount+" "+tr("dry_fields")) : tr("unlock_watering_tier_3")
                                 enabled: root.batchWaterUnlocked && root.dryFieldCount > 0 && root.energy > 0
-                                onActivated:root.batchWaterAllDry()
+                                onActivated:root.openPanel("water")
                             }
                             IconButton {
                                 compact:true
@@ -2569,7 +2660,7 @@ FocusScope {
                                 text:tr("harvest_all_ready")
                                 subText: root.batchHarvestUnlocked ? (root.readyFieldCount+" "+tr("ready_fields")) : tr("unlock_level_10")
                                 enabled: root.batchHarvestUnlocked && root.readyFieldCount > 0 && root.energy > 0
-                                onActivated:root.batchHarvestAllReady()
+                                onActivated:root.openPanel("harvest")
                             }
                             IconButton {
                                 compact:true
@@ -2577,7 +2668,7 @@ FocusScope {
                                 text:tr("fertilize_zone")+" "+root.irrigationZoneLetter(root.selectedIrrigationZone)
                                 subText: root.batchFertilizeUnlocked ? (root.selectedZoneFertilizableCount+" "+tr("fields")) : tr("unlock_level_8")
                                 enabled: root.batchFertilizeUnlocked && root.selectedZoneFertilizableCount > 0 && Number(root.inventory.fertilizer||0) > 0
-                                onActivated:root.batchFertilizeSelectedZone()
+                                onActivated:root.openPanel("fertilize")
                             }
                         }
                     }
@@ -2730,14 +2821,30 @@ FocusScope {
 
                 UiPanel {width:parent.width;implicitHeight:sellFlow.implicitHeight+18
                     Flow{id:sellFlow;anchors.fill:parent;anchors.margins:9;spacing:6
-                        Repeater {model:FarmData.crops.length
-                            IconButton{property var crop:FarmData.crops[index];visible:Number(inventory[crop.id]||0)>0;compact:true;iconSource:Qt.resolvedUrl("assets/products/"+crop.id+".svg");text:tr(crop.key)+" "+fmt(Number(inventory[crop.id]||0));subText:tr("sell_one")+" - "+fmt(Math.max(1,Math.round(root.marketPrice(crop.id)*root.qualityMultiplier(root.bestQualityAvailable(crop.id)))));onActivated:root.sellItem(crop.id)}
-                        }
-                        Repeater {model:FarmData.animals.length
-                            IconButton{property var animal:FarmData.animals[index];visible:Number(inventory[animal.product]||0)>0;compact:true;iconSource:Qt.resolvedUrl("assets/products/"+animal.product+".svg");text:tr(animal.productKey)+" "+fmt(Number(inventory[animal.product]||0));subText:tr("sell_one")+" - "+fmt(root.marketPrice(animal.product));onActivated:root.sellItem(animal.product)}
-                        }
-                        Repeater {model:FarmData.recipes.length
-                            IconButton{property var recipe:FarmData.recipes[index];visible:recipe.output!=="feed"&&Number(inventory[recipe.output]||0)>0;compact:true;iconSource:Qt.resolvedUrl("assets/products/"+recipe.output+".svg");text:tr(recipe.key)+" "+fmt(Number(inventory[recipe.output]||0));subText:tr("sell_one")+" - "+fmt(root.marketPrice(recipe.output));onActivated:root.sellItem(recipe.output)}
+                        Repeater {
+                            model: FarmData.crops.map(function(c){return c.id})
+                                .concat(FarmData.animals.map(function(a){return a.product}))
+                                .concat(FarmData.recipes.map(function(r){return r.output}))
+                            Column {
+                                property string product: modelData
+                                visible: product !== "feed" && Number(inventory[product] || 0)>0
+                                width: root.compactLayout ? sellFlow.width : 254
+                                spacing: 4
+                                IconButton {
+                                    width: parent.width
+                                    compact: true
+                                    iconSource: Qt.resolvedUrl("assets/products/"+product+".svg")
+                                    text: tr(FarmData.itemKey(product))+" "+fmt(Number(inventory[product]||0))
+                                    subText: tr("sell_one")+" | "+root.saleQuote(product,false).text
+                                    onActivated: root.sellItem(product)
+                                }
+                                UiButton {
+                                    width: parent.width; height: 48
+                                    text: tr("surplus")+" ("+root.saleQuote(product,true).count+")"
+                                    enabled: root.saleQuote(product,true).count>0
+                                    onActivated: { root.saleItem=product; root.openPanel("sale") }
+                                }
+                            }
                         }
                     }
                 }
@@ -2761,7 +2868,18 @@ FocusScope {
                                 Image{width:18;height:18;source:Qt.resolvedUrl("assets/ui/clock.svg");fillMode:Image.PreserveAspectFit;cache:true}
                                 UiText{text:root.orderExpiryText(orderCard.o);colorToken:"color.warning";sizeToken:"metric.font.xs"}
                             }
-                            UiText{visible: !!orderCard.o && orderCard.o.status === "accepted";text:tr("stock")+" "+root.orderStock(orderCard.slot)+"/"+(orderCard.o?orderCard.o.amount:0);colorToken:"color.textMuted"}
+                            UiText {
+                                width: parent.width
+                                visible: !!orderCard.o && orderCard.o.status === "accepted"
+                                text: root.orderSummary(orderCard.o)
+                                colorToken: "color.textMuted"
+                            }
+                            UiButton {
+                                visible: !!orderCard.o && orderCard.o.status === "accepted"
+                                width: parent.width; height: 48
+                                text: tr("track")+" | "+(orderCard.o ? tr(FarmData.itemKey(orderCard.o.item)) : "")
+                                onActivated: root.trackOrder(orderCard.o)
+                            }
                             Flow{width:parent.width;spacing:6
                                 IconButton{visible: !!orderCard.o && orderCard.o.status === "available";compact:true;iconSource:Qt.resolvedUrl("assets/ui/order.svg");text:tr("accept_order");onActivated:root.acceptOrder(orderCard.slot)}
                                 IconButton{visible: !!orderCard.o && orderCard.o.status === "available";compact:true;iconSource:Qt.resolvedUrl("assets/ui/warning.svg");text:tr("reject_order");onActivated:root.rejectOrder(orderCard.slot)}
@@ -2811,8 +2929,8 @@ FocusScope {
                     }
                 }
 
-                Repeater {model:FarmData.recipes.length
-                    UiPanel {property var recipe:FarmData.recipes[index];visible: !!processingBuilt[recipe.building] || farmLevel >= recipe.level; width:mainColumn.width;implicitHeight:recipeRow.implicitHeight+20
+                Repeater {id:recipes;model:FarmData.recipes.length
+                    UiPanel {property var recipe:FarmData.recipes[index];visible: !!processingBuilt[recipe.building] || farmLevel >= recipe.level || (!!root.trackedOrder && root.trackedOrder.item === recipe.output); width:mainColumn.width;implicitHeight:recipeRow.implicitHeight+20
                         Flow{id:recipeRow;anchors.fill:parent;anchors.margins:10;spacing:9
                             Image{width:48;height:48;source:Qt.resolvedUrl("assets/products/"+recipe.output+".svg");fillMode:Image.PreserveAspectFit;cache:true}
                             Column {
@@ -2941,10 +3059,15 @@ FocusScope {
     }
 
     // Passive points let the Flickable own drags. Invalidate both taps on a second finger.
-    PointHandler { id: firstPoint; acceptedDevices: PointerDevice.TouchScreen }
-    PointHandler {
-        acceptedDevices: PointerDevice.TouchScreen
-        onActiveChanged: if (active && firstPoint.active) root.gestureRevision++
+    Item {
+        anchors.fill: parent
+        z: 950
+        PointHandler { id: firstPoint; acceptedDevices: PointerDevice.TouchScreen; onActiveChanged: if (active && extraPoint.active) root.gestureRevision++ }
+        PointHandler {
+            id: extraPoint
+            acceptedDevices: PointerDevice.TouchScreen
+            onActiveChanged: if (active && firstPoint.active) root.gestureRevision++
+        }
     }
     Item {
         anchors.fill: parent
@@ -2979,6 +3102,37 @@ FocusScope {
                     UiText {
                         width: parent.width
                         text: tr(seasonKey)+" | "+seasonDay+"/7 | "+tr("weather_"+weather)+" | "+tr("farm_weather_hint_"+weather)
+                    }
+                    Column {
+                        visible: root.panel === "sale"
+                        width: parent.width
+                        spacing: 8
+                        UiText {
+                            width: parent.width
+                            text: visible ? tr(FarmData.itemKey(saleItem))+" | "+root.saleQuote(saleItem,true).text : ""
+                        }
+                        UiButton {
+                            width: parent.width; height: 48; primary: true
+                            text: tr("surplus")
+                            onActivated: { root.openPanel(""); root.executeSale(root.saleItem,true) }
+                        }
+                    }
+                    Column {
+                        visible: ["water","harvest","fertilize"].indexOf(root.panel)>=0
+                        width: parent.width
+                        spacing: 8
+                        UiText { width: parent.width; text: visible ? root.batchText(root.panel) : "" }
+                        UiButton {
+                            width: parent.width; height: 48; primary: true
+                            text: tr(root.panel==="water" ? "water_all_dry" : root.panel==="harvest" ? "harvest_all_ready" : "fertilize_zone")
+                            onActivated: {
+                                var kind = root.panel
+                                root.openPanel("")
+                                if (kind === "water") root.batchWaterAllDry()
+                                else if (kind === "harvest") root.batchHarvestAllReady()
+                                else root.batchFertilizeSelectedZone()
+                            }
+                        }
                     }
                     Column {
                         visible: root.panel === "seeds"
@@ -3023,6 +3177,25 @@ FocusScope {
                         width: parent.width
                         spacing: 8
                         UiText { width: parent.width; text: root.plotInfo(root.selectedPlot) }
+                        UiText {
+                            width: parent.width
+                            text: tr("market_forecast")+" | "+root.marketForecastText()+" | "+tr("zone")+" "+
+                                  root.irrigationZoneLetter(root.selectedIrrigationZone)+" | "+tr("dry_fields")+" "+root.dryFieldCount
+                        }
+                        Repeater {
+                            model: root.orders.filter(function(o){return o && o.status === "accepted" && o.special})
+                            UiText { width: panelBody.width; text: root.orderSummary(modelData) }
+                        }
+                        Repeater {
+                            model: ["water","harvest","fertilize"]
+                            UiButton {
+                                width: panelBody.width; height: 48
+                                visible: modelData==="water" ? root.batchWaterUnlocked : modelData==="harvest" ? root.batchHarvestUnlocked : root.batchFertilizeUnlocked
+                                enabled: root.batchPlan(modelData).targets.length > 0
+                                text: tr(modelData==="water" ? "water_all_dry" : modelData==="harvest" ? "harvest_all_ready" : "fertilize_zone")
+                                onActivated: root.openPanel(modelData)
+                            }
+                        }
                         UiText {
                             width: parent.width
                             visible: root.needsWater
@@ -3130,7 +3303,7 @@ FocusScope {
             }
             UiText {
                 width: Math.max(120, warningBannerRow.width - 48)
-                text: tr("msg_next_day_warning")
+                text: root.riskText()
                 font.bold: true
                 colorToken: "color.danger"
                 sizeToken: "metric.font.sm"

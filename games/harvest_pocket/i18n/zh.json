@@ -277,5 +277,10 @@
   "sow": "播种",
   "irrigate": "浇水",
   "pick": "收获",
-  "dismiss": "关闭"
+  "dismiss": "关闭",
+  "track": "跟踪",
+  "in_field": "田间",
+  "estimate": "预计收成",
+  "missing": "缺少",
+  "surplus": "出售剩余"
 }

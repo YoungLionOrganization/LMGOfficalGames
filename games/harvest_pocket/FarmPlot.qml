@@ -195,12 +195,13 @@ Item {
     }
 
     property int revision
+    property bool blocked
     signal inspect(int index)
     TapHandler {
         enabled: root.unlocked
         gesturePolicy: TapHandler.DragThreshold
         property int started: -1
-        onPressedChanged: if (pressed) started = root.revision
+        onPressedChanged: if (pressed) started = root.blocked ? -1 : root.revision
         onCanceled: started = -1
         onLongPressed: if (started === root.revision) {
             started = -1

@@ -277,5 +277,10 @@
   "sow": "Plant",
   "irrigate": "Water",
   "pick": "Harvest",
-  "dismiss": "Close"
+  "dismiss": "Close",
+  "track": "Track",
+  "in_field": "In field",
+  "estimate": "Estimated by deadline",
+  "missing": "Shortfall",
+  "surplus": "Sell surplus"
 }

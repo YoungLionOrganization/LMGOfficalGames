@@ -277,5 +277,10 @@
   "sow": "Semer",
   "irrigate": "Arroser",
   "pick": "Récolter",
-  "dismiss": "Fermer"
+  "dismiss": "Fermer",
+  "track": "Suivre",
+  "in_field": "Au champ",
+  "estimate": "Récolte prévue",
+  "missing": "Manque",
+  "surplus": "Vendre le surplus"
 }
