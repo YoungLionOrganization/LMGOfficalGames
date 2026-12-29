@@ -50,7 +50,7 @@
   "stars": "Stars",
   "title": "Gem Cascade",
   "tutorial_objective": "Complete every objective before your moves run out. Cascades increase your score multiplier.",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "Match 4 for Line, 5 for Prism, 6 for Nova or a T/L for Bomb. Hold to preview.",
   "tutorial_swap": "Swipe or select two adjacent gems. Only swaps that create a match are accepted.",
   "tutorial_title": "How to play",
   "vibration_off": "Vibration off",
@@ -61,5 +61,10 @@
   "hit_target": "Target +%1",
   "hit_gems": "Gems ×%1",
   "right_move": "Right",
-  "down_move": "Down"
+  "down_move": "Down",
+  "workshop": "Special workshop",
+  "make_bomb": "Make a Bomb with a T or L.",
+  "break_ice": "Combine Line and Bomb to break all ice.",
+  "use_prism": "Swap the Prism with the target color.",
+  "solved": "Solved!"
 }

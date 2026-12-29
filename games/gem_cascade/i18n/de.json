@@ -44,13 +44,13 @@
   "shuffled": "Spielfeld gemischt",
   "sound_off": "Ton aus",
   "sound_on": "Ton an",
-  "special_activated": "Special activated",
+  "special_activated": "Spezialstein aktiviert",
   "special_combo": "Spezial-Kombo!",
   "special_tap_hint": "Erneut antippen oder benachbarten Spezialstein wählen.",
   "stars": "Sterne",
   "title": "Gem Cascade",
   "tutorial_objective": "Erfülle alle Ziele, bevor dir die Züge ausgehen. Kaskaden erhöhen den Punktemultiplikator.",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "4 für Linie, 5 für Prisma, 6 für Nova, T oder L für Bombe. Halten für Vorschau.",
   "tutorial_swap": "Wische oder wähle zwei benachbarte Edelsteine. Nur Tausche, die eine Kombination erzeugen, werden akzeptiert.",
   "tutorial_title": "Spielanleitung",
   "vibration_off": "Vibration aus",
@@ -61,5 +61,10 @@
   "hit_target": "Ziel +%1",
   "hit_gems": "Steine ×%1",
   "right_move": "Rechts",
-  "down_move": "Unten"
+  "down_move": "Unten",
+  "workshop": "Spezialwerkstatt",
+  "make_bomb": "Bilde ein T oder L für eine Bombe.",
+  "break_ice": "Kombiniere Linie und Bombe gegen das Eis.",
+  "use_prism": "Tausche das Prisma mit der Zielfarbe.",
+  "solved": "Geschafft!"
 }

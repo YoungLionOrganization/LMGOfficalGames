@@ -44,13 +44,13 @@
   "shuffled": "Tahta karıştırıldı",
   "sound_off": "Ses kapalı",
   "sound_on": "Ses açık",
-  "special_activated": "Special activated",
+  "special_activated": "Özel taş etkinleşti",
   "special_combo": "Özel kombinasyon!",
   "special_tap_hint": "Etkinleştirmek için tekrar dokun veya komşu özel taşı seç.",
   "stars": "Yıldızlar",
   "title": "Gem Cascade",
   "tutorial_objective": "Hamlelerin bitmeden tüm hedefleri tamamla. Zincirler puan çarpanını yükseltir.",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "4 taş Çizgi, 5 taş Prizma, 6 taş Nova, T veya L şekli Bomba üretir. Önizleme için basılı tut.",
   "tutorial_swap": "Yan yana iki mücevheri kaydır veya seç. Yalnızca eşleşme oluşturan değişimler kabul edilir.",
   "tutorial_title": "Nasıl oynanır",
   "vibration_off": "Titreşim kapalı",
@@ -61,5 +61,10 @@
   "hit_target": "Hedef +%1",
   "hit_gems": "Taş ×%1",
   "right_move": "Sağa",
-  "down_move": "Aşağı"
+  "down_move": "Aşağı",
+  "workshop": "Özel taş atölyesi",
+  "make_bomb": "T veya L ile Bomba oluştur.",
+  "break_ice": "Tüm buzu kırmak için Çizgi ile Bombayı birleştir.",
+  "use_prism": "Prizmayı hedef renkle değiştir.",
+  "solved": "Başardın!"
 }

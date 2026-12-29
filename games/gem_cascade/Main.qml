@@ -345,7 +345,80 @@ FocusScope {
         targetBombs = cfg.bombTarget
         targetCascade = cfg.cascadeTarget
     }
+    property int lesson: -1
+    readonly property bool practicing: lesson >= 0
+    property var campaignReturn: null
+    property int hintStage: 0
+    property bool solved: false
+
+    function startLesson(index) {
+        if (!practicing) {
+            if (!inputReady) return
+            forceSave()
+            campaignReturn = copyObject(snapshotForSave())
+        }
+        tutorial.open = false
+        cancelTarget()
+        lesson = index
+        solved = false
+        hintStage = 0
+        var f = BoardLogic.workshop(index)
+        board = f.board
+        ice = f.ice
+        specials = f.specials
+        levelInitialIce = targetIce = index === 1 ? 4 : 0
+        targetType = f.target
+        targetCount = index === 2 ? 1 : 0
+        collected = [0,0,0,0,0,0]
+        movesLeft = 1
+        score = 0
+        targetScore = 0
+        gameState = "Idle"
+        cursor = 0
+        forceActiveFocus()
+    }
+
+    function lessonGoal() {
+        return lesson === 0 ? tr("make_bomb","Make a Bomb") :
+               lesson === 1 ? tr("break_ice","Break the ice") : tr("use_prism","Use a Prism")
+    }
+
+    function leaveLesson() {
+        phaseTimer.stop()
+        cancelTarget()
+        clearAnimating = false; swapAnimating = false; fallAnimating = false
+        clearingCells = []; clearProgress = 0; swapProgress = 0; fallProgress = 1
+        cascadeDepth = 0; currentPlan = null; pendingComboPlan = null
+        pendingA = -1; pendingB = -1; pendingReverse = false
+        impactAnimation.stop(); impactStrength = 0
+        restoreSnapshot(campaignReturn)
+        campaignReturn = null
+        lesson = -1
+        forceActiveFocus()
+    }
+
+    function finishLesson(clear, create) {
+        // Judge the actual first resolution, before scoring, refill or any host effects.
+        var success = false
+        if (lesson === 0) {
+            success = Object.keys(create).some(function(k){return create[k].kind === BoardLogic.BOMB})
+        } else if (lesson === 1) {
+            success = currentPlan.label === "line_bomb" && ice.every(function(n,i){return !n || clear[i]})
+        } else if (currentPlan.label === "prism_normal") {
+            var other = specials[pendingA] === BoardLogic.PRISM ? pendingB : pendingA
+            success = board[other] === targetType
+        }
+        clearAnimating = false; clearProgress = 0; clearingCells = []
+        pendingA = -1; pendingB = -1; pendingComboPlan = null; currentPlan = null
+        cascadeDepth = 0
+        startLesson(lesson)
+        solved = success
+        message = success ? tr("solved","Solved!") : tr("retry","Retry")
+        if (success) gameState = "PracticeComplete"
+    }
+
     function startLevel(n, preserveCampaign) {
+        if (practicing) return
         level = Math.max(1, Number(n || 1))
         configureLevel(level)
         score = 0
@@ -560,6 +633,7 @@ FocusScope {
     function commitClear() {
         var clear = currentPlan && currentPlan.clear ? currentPlan.clear : {}
         var create = currentPlan && currentPlan.create ? currentPlan.create : {}
+        if (practicing) { finishLesson(clear,create); return }
         var nb = board.slice(), ns = specials.slice(), ni = ice.slice(), nc = collected.slice()
         var clearedCount = 0, specialHits = 0, createdNova = 0
         for (var k in clear) {
@@ -705,7 +779,13 @@ FocusScope {
     }
 
     function hintPair() {
-        if (!inputReady || !showHints || boosterMode) return
+        if (!inputReady || (!showHints && !practicing) || boosterMode) return
+        if (practicing) {
+            hintStage = Math.min(2,hintStage+1)
+            hintCells = BoardLogic.workshop(lesson).solution.slice(0,hintStage)
+            message = tr("hint_ready","Hint")
+            return
+        }
         var action = BoardLogic.findBestAction(board, specials, cols, rows, decisionContext())
         if (!action || !action.cells || action.cells.length === 0) { startShuffle(false); return }
         hintCells = action.cells.slice()
@@ -720,6 +800,7 @@ FocusScope {
         message = (yOf(a)+1)+","+(xOf(a)+1)+" "+direction+" | "+reason
     }
     function startShuffle(consumeBooster) {
+        if (practicing) return
         if (gameState === "Shuffling") return
         if (consumeBooster) {
             if (Number(boosters.shuffle || 0) <= 0 || !inputReady) return
@@ -747,6 +828,7 @@ FocusScope {
     }
 
     function activateBooster(name) {
+        if (practicing) return
         if (!inputReady) return
         if (name === "shuffle") { startShuffle(true); return }
         if (name === "extra") {
@@ -761,6 +843,7 @@ FocusScope {
         if (boosterMode.length) playSfx("select")
     }
     function useTargetBooster(name, p) {
+        if (practicing) return
         if (!inputReady || Number(boosters[name] || 0) <= 0) return
         var b = copyObject(boosters); b[name] = Number(b[name]) - 1; boosters = b; boosterMode = ""
         markDirty(false)
@@ -779,6 +862,7 @@ FocusScope {
         cursor = idx(x, y)
     }
     function togglePause() {
+        if (practicing) { leaveLesson(); return }
         if (gameState === "Paused") {
             gameState = stateBeforePause === "Selecting" ? "Selecting" : "Idle"
             message = ""
@@ -791,6 +875,7 @@ FocusScope {
         forceSave()
     }
     function prepareForBackground() {
+        if (practicing) { leaveLesson(); return }
         if (!initialized) return
         cancelTarget()
         try { if (audioLoader.status === Loader.Ready && audioLoader.item) audioLoader.item.pauseAll() } catch (e0) {}
@@ -853,6 +938,7 @@ FocusScope {
         }
     }
     function markDirty(immediate) {
+        if (practicing) return
         if (!initialized) return
         dirty = true
         if (immediate) forceSave()
@@ -869,6 +955,7 @@ FocusScope {
         return { campaign: campaignSnapshot(), active: null }
     }
     function forceSave() {
+        if (practicing) return
         if (!initialized || !dirty || !serviceContextReady()) return
         var payload = snapshotForSave()
         try {
@@ -1045,6 +1132,7 @@ FocusScope {
     Keys.onPressed: function(e) {
         if (e.key === Qt.Key_Escape || e.key === Qt.Key_Back) {
             if (tutorial.open) { tutorial.open = false; tutorial.dismissed() }
+            else if (practicing) leaveLesson()
             else if (boosterMode || dragFrom >= 0 || selected >= 0) cancelTarget()
             else togglePause()
         }
@@ -1093,7 +1181,8 @@ FocusScope {
                     width: parent.width
                     font.bold: true
                     colorToken: "color.accent"
-                    text: root.tr("moves","Moves")+" "+movesLeft+"  |  "+root.tr("level","Level")+" "+level+"  |  "+score
+                    text: root.practicing ? root.tr("workshop","Workshop")+" "+(root.lesson+1)+"/3" :
+                          root.tr("moves","Moves")+" "+movesLeft+"  |  "+root.tr("level","Level")+" "+level+"  |  "+score
                 }
                 Row {
                     width: parent.width
@@ -1106,13 +1195,14 @@ FocusScope {
                     UiText {
                         themeRevision: root.themeRevision
                         width: parent.width - (root.targetCollected()<root.targetCount ? 32 : 0)
-                        text: root.objectiveText()
+                        text: root.practicing ? root.lessonGoal() : root.objectiveText()
                         wrapMode: Text.Wrap
                     }
                 }
                 UiBar {
                     themeRevision: root.themeRevision
                     width: parent.width; height: 5
+                    visible: !root.practicing
                     value: Math.min(1,root.score/Math.max(1,root.targetScore))
                     to: 1; fillToken: "color.primary"
                 }
@@ -1230,6 +1320,22 @@ FocusScope {
             anchors.right: parent.right
             spacing: 5
             Row {
+                visible: root.practicing
+                spacing: 4
+                Repeater {
+                    model: 3
+                    UiButton {
+                        themeRevision: root.themeRevision
+                        width: (actions.width-8)/3; height: 48
+                        primary: root.lesson===index
+                        enabled: root.inputReady || root.solved
+                        text: String(index+1)
+                        onActivated: root.startLesson(index)
+                    }
+                }
+            }
+            Row {
+                visible: !root.practicing
                 spacing: 4
                 Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_hammer_short", "Hammer"); count: Number(root.boosters.hammer || 0); active: root.boosterMode === "hammer"; iconSource: Qt.resolvedUrl("assets/icons/booster_hammer.svg"); onActivated: root.activateBooster("hammer") }
                 Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_shuffle_short", "Shuffle"); count: Number(root.boosters.shuffle || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_shuffle.svg"); onActivated: root.activateBooster("shuffle") }
@@ -1242,19 +1348,21 @@ FocusScope {
                 UiButton {
                     themeRevision: root.themeRevision
                     width: parent.cell; height: 48
-                    enabled: root.inputReady && root.showHints && !root.boosterMode
+                    enabled: root.inputReady && (root.showHints || root.practicing) && !root.boosterMode
                     text: root.tr("hint_button","Hint")
                     onActivated: root.hintPair()
                 }
                 UiButton {
                     themeRevision: root.themeRevision
                     width: parent.cell; height: 48
-                    enabled: root.inputReady || root.levelComplete || root.gameOver
+                    enabled: root.inputReady || root.levelComplete || root.gameOver || (root.practicing && root.solved)
                     primary: root.levelComplete || root.gameOver
-                    text: root.levelComplete ? root.tr("next_level","Next Level") : root.gameOver ? root.tr("retry","Retry") :
+                    text: root.practicing ? (root.solved ? root.tr("next","Next") : root.tr("retry","Retry")) :
+                          root.levelComplete ? root.tr("next_level","Next Level") : root.gameOver ? root.tr("retry","Retry") :
                           root.boosterMode ? root.tr("close","Close") : root.tr("pause","Pause")
                     onActivated: {
-                        if (root.levelComplete) root.nextLevel()
+                        if (root.practicing) root.startLesson(root.solved ? (root.lesson+1)%3 : root.lesson)
+                        else if (root.levelComplete) root.nextLevel()
                         else if (root.gameOver) root.retryLevel()
                         else if (root.boosterMode) root.cancelTarget()
                         else root.togglePause()
@@ -1263,9 +1371,12 @@ FocusScope {
                 UiButton {
                     themeRevision: root.themeRevision
                     width: parent.cell; height: 48
-                    enabled: root.inputReady
-                    text: root.tr("guide","Guide")
-                    onActivated: { root.cancelTarget(); tutorial.page=0; tutorial.open=true }
+                    enabled: root.inputReady || root.practicing
+                    text: root.practicing ? root.tr("close","Close") : root.tr("guide","Guide")
+                    onActivated: {
+                        if (root.practicing) root.leaveLesson()
+                        else { root.cancelTarget(); tutorial.page=0; tutorial.open=true }
+                    }
                 }
             }
         }
@@ -1327,6 +1438,7 @@ FocusScope {
     Components.TutorialOverlay {
         themeRevision: root.themeRevision
         id: tutorial
+        onWorkshop: root.startLesson(0)
         translate: function(k, f) { return root.tr(k, f) }
         onFinished: { root.tutorialCompleted = true; root.markDirty(true) }
         onDismissed: {

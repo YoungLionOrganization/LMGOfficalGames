@@ -44,13 +44,13 @@
   "shuffled": "ボードをシャッフルしました",
   "sound_off": "サウンド オフ",
   "sound_on": "サウンド オン",
-  "special_activated": "Special activated",
+  "special_activated": "特殊な宝石が発動",
   "special_combo": "スペシャルコンボ！",
   "special_tap_hint": "もう一度タップして発動、または隣の特殊な宝石を選択。",
   "stars": "スター",
   "title": "Gem Cascade",
   "tutorial_objective": "ムーブがなくなる前にすべての目標を達成してください。カスケードでスコア倍率が上がります。",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "4個でライン、5個でプリズム、6個でノヴァ、T字かL字で爆弾。長押しでプレビュー。",
   "tutorial_swap": "隣り合う2つのジェムをスワイプするか選択します。マッチを作れる入れ替えだけが成立します。",
   "tutorial_title": "遊び方",
   "vibration_off": "振動 オフ",
@@ -61,5 +61,10 @@
   "hit_target": "目標 +%1",
   "hit_gems": "宝石 ×%1",
   "right_move": "右へ",
-  "down_move": "下へ"
+  "down_move": "下へ",
+  "workshop": "特殊宝石の練習",
+  "make_bomb": "T字かL字で爆弾を作ろう。",
+  "break_ice": "ラインと爆弾を合わせて氷をすべて壊そう。",
+  "use_prism": "プリズムを目標の色と交換しよう。",
+  "solved": "成功！"
 }

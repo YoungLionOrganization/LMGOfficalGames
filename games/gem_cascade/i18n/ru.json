@@ -44,13 +44,13 @@
   "shuffled": "Поле перемешано",
   "sound_off": "Звук выключен",
   "sound_on": "Звук включён",
-  "special_activated": "Special activated",
+  "special_activated": "Особый камень активирован",
   "special_combo": "Спецкомбо!",
   "special_tap_hint": "Нажмите ещё раз для активации или выберите соседний особый камень.",
   "stars": "Звёзды",
   "title": "Gem Cascade",
   "tutorial_objective": "Выполните все цели до окончания ходов. Каскады увеличивают множитель очков.",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "4 в ряд — линия, 5 — призма, 6 — нова, Т или Г — бомба. Удерживайте для просмотра.",
   "tutorial_swap": "Проведите или выберите два соседних камня. Обмен принимается только если он создаёт комбинацию.",
   "tutorial_title": "Как играть",
   "vibration_off": "Вибрация выключена",
@@ -61,5 +61,10 @@
   "hit_target": "Цель +%1",
   "hit_gems": "Камни ×%1",
   "right_move": "Вправо",
-  "down_move": "Вниз"
+  "down_move": "Вниз",
+  "workshop": "Мастерская",
+  "make_bomb": "Составьте Т или Г для бомбы.",
+  "break_ice": "Соедините линию и бомбу, чтобы разбить лёд.",
+  "use_prism": "Поменяйте призму с камнем нужного цвета.",
+  "solved": "Готово!"
 }

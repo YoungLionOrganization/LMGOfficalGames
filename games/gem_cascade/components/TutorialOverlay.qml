@@ -6,6 +6,7 @@ Rectangle {
     property int page: 0
     property int themeRevision: 0
     property var translate: function(k, f) { return f }
+    signal workshop()
     signal finished()
     signal dismissed()
     function themeNumber(token) {
@@ -47,10 +48,18 @@ Rectangle {
                      : root.translate("booster_reward_rule", "Clear a new level to earn a booster. First 3-star clears add a bonus; every 5th new level adds Cross Blast + Extra Moves.")
                 colorToken: "color.textMuted"
             }
+            UiButton {
+                width: parent.width; height: 48
+                themeRevision: root.themeRevision
+                text: root.translate("workshop","Workshop")
+                onActivated: root.workshop()
+            }
             Row {
+                width: parent.width
                 spacing: root.themeNumber("alias.button.gap")
-                UiButton { themeRevision: root.themeRevision; text: root.translate("close", "Close"); onActivated: { root.open = false; root.dismissed() } }
+                UiButton { width:(parent.width-parent.spacing)/2; height:48; themeRevision: root.themeRevision; text: root.translate("close", "Close"); onActivated: { root.open = false; root.dismissed() } }
                 UiButton { themeRevision: root.themeRevision;
+                    width:(parent.width-parent.spacing)/2; height:48
                     primary: true
                     text: root.page < 3 ? root.translate("next", "Next") : root.translate("got_it", "Got it")
                     onActivated: {

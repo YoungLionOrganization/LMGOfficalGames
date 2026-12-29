@@ -4,7 +4,7 @@ const vm = require('vm');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'js', 'BoardLogic.js'), 'utf8');
-const B = vm.compileFunction(code + '\nreturn {BOMB, COLUMN, NORMAL, NOVA, PRISM, ROW, buildMatchPlan, collapseAndRefill, comboPlan, expandSpecials, findPossibleMove, findRuns, generateBoard, isLegalSwap, shufflePairs, singleSpecialPlan, swapPair};', [], {filename:'BoardLogic.js'})();
+const B = vm.compileFunction(code + '\nreturn {workshop, expandedPlanStats, planAfterSwap, BOMB, COLUMN, NORMAL, NOVA, PRISM, ROW, buildMatchPlan, collapseAndRefill, comboPlan, expandSpecials, findPossibleMove, findRuns, generateBoard, isLegalSwap, shufflePairs, singleSpecialPlan, swapPair};', [], {filename:'BoardLogic.js'})();
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 function empty(cols, rows) { return Array(cols * rows).fill(-1); }
 function normal(n) { return Array(n).fill(B.NORMAL); }
@@ -150,3 +150,20 @@ testManualSpecialActivation();
 testGenerationShuffleAndCascade();
 testPathologicalRngFallback();
 console.log('[PASS] BoardLogic regression suite: specials, manual activation, combos, legality isolation, pathological-RNG fallback, ' + STRESS_RUNS + ' generation/shuffle/cascade stress iterations');
+function testWorkshop() {
+  for (let i=0;i<3;i++) {
+    const f=B.workshop(i);
+    assert(f.board.length===64 && !B.findRuns(f.board,8,8).length,"unstable workshop");
+    const before=JSON.stringify(f);
+    for (const [a,b] of [f.solution, f.solution.slice().reverse()]) {
+      const move=B.planAfterSwap(f.board,f.specials,a,b,8,8);
+      assert(move,"no legal solution");
+      const stats=B.expandedPlanStats(move.board,move.specials,move.plan,8,8,{ice:f.ice});
+      if(i===0) assert(stats.created.bomb===1,"T must create a Bomb");
+      if(i===1) assert(move.plan.label==="line_bomb" && stats.iceHits===4,"combo must break all ice");
+      if(i===2) assert(move.plan.label==="prism_normal" && f.board[f.specials[a]===B.PRISM?b:a]===f.target,"wrong Prism color");
+    }
+    assert(JSON.stringify(f)===before,"preview changed trial");
+  }
+}
+testWorkshop();

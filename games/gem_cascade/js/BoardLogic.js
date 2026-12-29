@@ -680,3 +680,23 @@ function collapseAndRefill(board, specials, cols, rows, gemTypes, randomInt, opt
 }
 
 function countKeys(o) { var n = 0; for (var k in o) if (hasOwn(o, k)) ++n; return n }
+
+// Fixed, run-free lessons. Solutions drive optional hints only.
+function workshop(index) {
+    var rows = [
+        ["01234501","23410123","45012345","01131501","23410123","45012345","01234501","23450123"],
+        ["54321054","10543210","32105432","54321054","10543210","32105432","54321054","10543210"],
+        ["01234501","34501234","01234501","34501234","01234501","34501234","01234501","34501234"]
+    ]
+    var board = rows[index].join("").split("").map(Number)
+    var specials = board.map(function(){return NORMAL})
+    var ice = specials.slice()
+    if (index === 1) {
+        specials[26] = ROW
+        specials[27] = BOMB
+        ice[3] = ice[24] = ice[39] = ice[59] = 1
+    }
+    if (index === 2) specials[27] = PRISM
+    return {board:board, specials:specials, ice:ice, target:1,
+            solution:[[27,35],[26,27],[27,28]][index]}
+}

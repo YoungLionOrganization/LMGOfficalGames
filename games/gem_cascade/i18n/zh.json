@@ -44,13 +44,13 @@
   "shuffled": "棋盘已洗牌",
   "sound_off": "声音关闭",
   "sound_on": "声音开启",
-  "special_activated": "Special activated",
+  "special_activated": "特殊宝石已激活",
   "special_combo": "特殊组合！",
   "special_tap_hint": "再次点击以激活，或选择相邻的特殊宝石。",
   "stars": "星级",
   "title": "Gem Cascade",
   "tutorial_objective": "在步数用完前完成所有目标。连锁会提高得分倍率。",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "连 4 得直线，连 5 得棱镜，连 6 得新星，T 或 L 形得炸弹。按住预览。",
   "tutorial_swap": "滑动或选择两个相邻宝石。只有能形成匹配的交换才会生效。",
   "tutorial_title": "玩法说明",
   "vibration_off": "振动关闭",
@@ -61,5 +61,10 @@
   "hit_target": "目标 +%1",
   "hit_gems": "宝石 ×%1",
   "right_move": "向右",
-  "down_move": "向下"
+  "down_move": "向下",
+  "workshop": "特殊宝石工坊",
+  "make_bomb": "拼成 T 或 L 形制造炸弹。",
+  "break_ice": "组合直线和炸弹，打碎所有冰块。",
+  "use_prism": "将棱镜与目标颜色交换。",
+  "solved": "成功！"
 }

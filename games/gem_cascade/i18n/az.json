@@ -44,13 +44,13 @@
   "shuffled": "Lövhə qarışdırıldı",
   "sound_off": "Səs söndürülüb",
   "sound_on": "Səs açıq",
-  "special_activated": "Special activated",
+  "special_activated": "Xüsusi daş aktivləşdi",
   "special_combo": "Xüsusi kombinasiya!",
   "special_tap_hint": "Aktivləşdirmək üçün yenidən toxun və ya qonşu xüsusi daşı seç.",
   "stars": "Ulduzlar",
   "title": "Gem Cascade",
   "tutorial_objective": "Gedişlərin bitmədən bütün məqsədləri tamamla. Zəncirlər xal çarpanını artırır.",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "4 daş Xətt, 5 Prizma, 6 Nova, T və L isə Bomba yaradır. Önizləmə üçün basılı saxla.",
   "tutorial_swap": "Yan-yana iki daşı sürüşdür və ya seç. Yalnız uyğunluq yaradan dəyişmələr qəbul edilir.",
   "tutorial_title": "Necə oynanır",
   "vibration_off": "Titrəmə söndürülüb",
@@ -61,5 +61,10 @@
   "hit_target": "Hədəf +%1",
   "hit_gems": "Daş ×%1",
   "right_move": "Sağa",
-  "down_move": "Aşağı"
+  "down_move": "Aşağı",
+  "workshop": "Xüsusi daş emalatxanası",
+  "make_bomb": "T və ya L ilə bomba yarat.",
+  "break_ice": "Buzu qırmaq üçün Xətt və Bombanı birləşdir.",
+  "use_prism": "Prizmanı hədəf rənglə dəyiş.",
+  "solved": "Alındı!"
 }

@@ -44,13 +44,13 @@
   "shuffled": "Plateau mélangé",
   "sound_off": "Son désactivé",
   "sound_on": "Son activé",
-  "special_activated": "Special activated",
+  "special_activated": "Gemme spéciale activée",
   "special_combo": "Combo spécial !",
   "special_tap_hint": "Retouchez pour activer ou choisissez la gemme spéciale voisine.",
   "stars": "Étoiles",
   "title": "Gem Cascade",
   "tutorial_objective": "Terminez tous les objectifs avant de manquer de coups. Les cascades augmentent le multiplicateur de score.",
-  "tutorial_special": "Match 4 for a Line gem, 5 for a Prism, 6 for a Nova, and T/L shapes for a Bomb. Tap specials to trigger them and combine neighboring specials for stronger effects.",
+  "tutorial_special": "4 pour une ligne, 5 pour un prisme, 6 pour une nova, T ou L pour une bombe. Maintenez pour prévisualiser.",
   "tutorial_swap": "Glissez ou sélectionnez deux gemmes adjacentes. Seuls les échanges créant une combinaison sont acceptés.",
   "tutorial_title": "Comment jouer",
   "vibration_off": "Vibration désactivée",
@@ -61,5 +61,10 @@
   "hit_target": "Objectif +%1",
   "hit_gems": "Gemmes ×%1",
   "right_move": "Droite",
-  "down_move": "Bas"
+  "down_move": "Bas",
+  "workshop": "Atelier spécial",
+  "make_bomb": "Formez un T ou un L pour créer une bombe.",
+  "break_ice": "Combinez ligne et bombe pour briser la glace.",
+  "use_prism": "Échangez le prisme avec la couleur cible.",
+  "solved": "Réussi !"
 }

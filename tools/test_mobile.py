@@ -259,8 +259,10 @@ def gem_cascade():
     js('activateBooster("hammer");requestSwipe(0,40,0)')
     assert js('gameState==="Clearing" && clearingCells[0]===1')
     js("prepareForBackground()")
+    js("loadGame()")
     assert snapshot() == before, "booster rollback"
     js("togglePause();startShuffle(true);prepareForBackground()")
+    js("loadGame()")
     assert snapshot() == before, "shuffle rollback"
     js(
         "togglePause();var sp=specials.slice();sp[10]=3;sp[11]=1;specials=sp;snapshotForSave()"
@@ -276,12 +278,67 @@ def gem_cascade():
     click(p.x(), p.y())
     assert js('selected===10 && gameState==="Selecting"')
     js("requestTap(11);prepareForBackground()")
+    js("loadGame()")
     assert snapshot() == before, "swap rollback"
     js(
         "togglePause();requestSwap(10,11);phaseTimer.stop();finishForwardSwap();phaseTimer.stop();commitClear();prepareForBackground()"
     )
+    js("loadGame()")
     assert snapshot() == before, "fall rollback"
     print("Gem controls and rollback PASS")
+
+    js("togglePause();snapshotForSave()")
+
+    def saved():
+        return js(
+            "JSON.stringify([campaignSnapshot(),stableActiveSnapshot(),GameSave.data,GameRandom.rng])"
+        )
+
+    returnPoint = saved()
+    for lesson, (a, b) in enumerate([(27, 35), (26, 27), (27, 28)]):
+        js(f"startLesson({lesson});hintPair()")
+        assert js("hintCells.length===1 && selected===-1")
+        js("hintPair();activateBooster('hammer');forceSave()")
+        assert js("hintCells.length===2 && !boosterMode")
+        wait(110)
+        shot("practice" + str(lesson))
+        js(
+            f"requestSwap({b},{a});phaseTimer.stop();finishForwardSwap();phaseTimer.stop();commitClear()"
+        )
+        assert js("solved && gameState==='PracticeComplete'"), lesson
+        js("leaveLesson()")
+        assert returnPoint == saved(), lesson
+    js("startLesson(1);requestSwap(26,27);prepareForBackground()")
+    assert returnPoint == saved()
+    print("Workshop PASS")
+    # The loader accepts a copied legacy board, preserves gifts and persists the first clear once.
+    js(
+        "GameSave.data={board:board.slice(),specials:specials.slice(),ice:ice.slice(),level:15,moves:17};loadGame()"
+    )
+    assert js(
+        "level===15 && movesLeft===17 && boosters.hammer===3 && boosters.cross===1"
+    )
+    js(
+        "score=targetScore*2;targetCount=0;targetIce=0;targetCascade=0;targetBombs=0;settleBoard()"
+    )
+    assert js("levelComplete && boosters.cross===2 && boosters.shuffle===3")
+    js("prepareForBackground(); loadGame()")
+    assert js("levelComplete && starsByLevel['15']===3")
+    gifts = js("JSON.stringify(boosters)")
+    js("checkEndState()")
+    assert js("JSON.stringify(boosters)") == gifts
+    svc.setProperty("dark", False)
+    svc.setProperty("reduced", True)
+    js("startLevel(120,true);toggleVibrationPreference();toggleSoundPreference()")
+    assert js("!soundEnabled && !vibrationEnabled && reducedMotion")
+    for locale in ["tr", "de", "az", "en", "fr", "ru", "ja", "pt", "es", "zh"]:
+        lang(locale, 1.3)
+        for w, h in [(320, 568), (640, 360)]:
+            size(w, h)
+            assert js(
+                "cellSize>=26 && statusText.y>=header.height && actions.y+actions.height<=page.height"
+            )
+    print("Gem restore, rewards and large text PASS")
 
 
 if game == "harvest_pocket":
