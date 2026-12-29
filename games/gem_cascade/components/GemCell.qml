@@ -179,22 +179,58 @@ UiPanel {
         }
     }
 
+    property bool affected
+    property bool neighbor
+    property bool origin
+    property int epoch
+    signal aiming(int index, real dx, real dy, bool held)
+    signal ended()
+    Rectangle {
+        anchors.fill: parent
+        radius: cell.radius
+        visible: cell.affected || cell.neighbor || cell.origin
+        color: cell.affected ? Qt.rgba(cell.glowColor.r,cell.glowColor.g,cell.glowColor.b,0.32) : "transparent"
+        border.width: cell.neighbor ? 4 : 2
+        border.color: cell.themeColor(cell.origin ? "color.primary" : "color.accent")
+    }
     MouseArea {
         id: pointer
         anchors.fill: parent
         hoverEnabled: true
         preventStealing: true
-        property real pressX: 0
-        property real pressY: 0
-        onPressed: function(mouse) { pressX = mouse.x; pressY = mouse.y }
+        property real pressX
+        property real pressY
+        property int revision
+        property bool held
+        property bool dragged
+        readonly property real threshold: Math.max(8, cell.cellSize * 0.20)
+        onPressed: function(mouse) {
+            revision = cell.epoch
+            held = false
+            dragged = false
+            pressX = mouse.x
+            pressY = mouse.y
+            cell.aiming(cell.cellIndex,0,0,false)
+        }
+        onPositionChanged: function(mouse) {
+            if (!pressed || revision !== cell.epoch) return
+            var dx = mouse.x-pressX, dy = mouse.y-pressY
+            if (Math.max(Math.abs(dx),Math.abs(dy)) >= threshold) dragged = true
+            cell.aiming(cell.cellIndex,dx,dy,held)
+        }
+        onPressAndHold: function(mouse) {
+            if (revision !== cell.epoch) return
+            held = true
+            cell.aiming(cell.cellIndex,mouse.x-pressX,mouse.y-pressY,true)
+        }
+        onCanceled: { revision = -1; cell.ended() }
         onReleased: function(mouse) {
-            var dx = mouse.x - pressX
-            var dy = mouse.y - pressY
-            var threshold = Math.max(8, cell.cellSize * 0.20)
+            cell.ended()
+            if (held || revision !== cell.epoch) return
+            var dx = mouse.x-pressX, dy = mouse.y-pressY
             if (Math.max(Math.abs(dx), Math.abs(dy)) >= threshold)
-                cell.swiped(cell.cellIndex, dx, dy)
-            else
-                cell.tapped(cell.cellIndex)
+                cell.swiped(cell.cellIndex,dx,dy)
+            else if (!dragged) cell.tapped(cell.cellIndex)
         }
     }
 }

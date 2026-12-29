@@ -47,13 +47,15 @@ QtObject {
  property bool reduced: false
  property int audio: 0
  property int pulses: 0
+ property double rng: 77
+ function nextInt(lo,hi){rng=(1664525*rng+1013904223)%4294967296;return lo+(rng%(hi-lo+1))}
  signal changed()
  function color(k){return ({"color.primary":"#d59b62","color.accent":"#9bca88","color.special":"#f8c167","color.background":dark?"#160e0a":"#faf8f5","color.text":dark?"#faf8f5":"#160e0a","color.textMuted":dark?"#d9d7d3":"#57514d","color.border":"#735844","color.surfaceRaised":dark?"#322017":"#eee5da"})[k] || (dark?"#442d22":"#dbcec0")}
  function number(k){if(k.indexOf("Scale")>=0)return 1;return ({"metric.font.xs":10,"metric.font.sm":11,"metric.font.md":12,"metric.font.lg":14,"metric.font.xl":16,"metric.font.2xl":18,"metric.control.sm":36,"alias.card.padding":16,"alias.card.gap":12,"alias.page.padding":16,"alias.card.radius":10,"alias.card.borderWidth":1})[k]*(k.indexOf("font")>=0?scale:1)||8}
  function surface(k){return {}}
  function text(k,f){return strings[k]||f||k}
  function value(k,f){return k==="reducedMotion"?reduced:f}
- function load(){return false}
+ function load(){return !!(data.snapshotJson || data.board)}
  function get(k,f){return data[k]===undefined?f:data[k]}
  function set(k,v){data[k]=v}
  function save(){return true}
@@ -68,7 +70,7 @@ QtObject {
     QUrl("file:///fixture.qml"),
 )
 svc = comp.create()
-for n in "GameSave GameTheme GameI18n GameSettings Haptics GameAudio GameInput GameStats GameEvents Achievements Lifecycle".split():
+for n in "GameSave GameTheme GameI18n GameSettings Haptics GameAudio GameRandom GameInput GameStats GameEvents Achievements Lifecycle".split():
     e.rootContext().setContextProperty(n, svc)
 wait = QTest.qWait
 
@@ -203,7 +205,91 @@ def harvest_pocket():
     assert js("GameSettings.audio>0 && GameSettings.pulses>0")
 
 
-harvest_pocket()
+def gem_cascade():
+    js("tutorial.open=false;tutorialCompleted=true;startLevel(120,true)")
+    for w, h in [(320, 568), (360, 640), (640, 360), (740, 360), (900, 500)]:
+        size(w, h)
+        assert js(
+            "cellSize>=26 && actions.mapToItem(root,0,actions.height).y<=height && boardStage.mapToItem(root,0,boardPixelSize).y<=height"
+        )
+    size(360, 640)
+
+    def center(i):
+        return QPoint(
+            *map(
+                round,
+                js(
+                    f"var c=grid.children[{i}];var p=c.mapToItem(root,c.width/2,c.height/2);[p.x,p.y]"
+                ),
+            )
+        )
+
+    def drag(p, q):
+        QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, p)
+        QTest.mouseMove(v, q, 40)
+        QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, q)
+        wait(40)
+
+    def snapshot():
+        return js("JSON.stringify([board,specials,movesLeft,boosters,score,ice])")
+
+    before = snapshot()
+    key(Qt.Key_H)
+    assert js('selected===-1 && hintCells.length>0 && gameState==="Idle"')
+    p = center(0)
+    drag(p, p - QPoint(30, 0))
+    drag(p, center(9))
+    assert js('gameState==="Idle" && selected===-1')
+    i = js(
+        "var n=0;while(n<63 && (n%8===7 || BoardLogic.isLegalSwap(board,specials,n,n+1,8,8)))n++;n"
+    )
+    drag(center(i), center(i + 1))
+    wait(580)
+    assert snapshot() == before and js("gameState==='Idle'")
+    js('activateBooster("cross")')
+    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, p)
+    wait(60)
+    assert js("Object.keys(preview).length===15")
+    key(Qt.Key_Back)
+    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, p)
+    wait(60)
+    assert snapshot() == before and js(
+        'boosterMode==="" && !Object.keys(preview).length'
+    )
+    js('activateBooster("hammer");requestSwipe(0,40,0)')
+    assert js('gameState==="Clearing" && clearingCells[0]===1')
+    js("prepareForBackground()")
+    assert snapshot() == before, "booster rollback"
+    js("togglePause();startShuffle(true);prepareForBackground()")
+    assert snapshot() == before, "shuffle rollback"
+    js(
+        "togglePause();var sp=specials.slice();sp[10]=3;sp[11]=1;specials=sp;snapshotForSave()"
+    )
+    before = snapshot()
+    p = center(10)
+    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, p)
+    wait(960)
+    assert js("Object.keys(preview).length>=9")
+    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, p)
+    wait(70)
+    assert snapshot() == before
+    click(p.x(), p.y())
+    assert js('selected===10 && gameState==="Selecting"')
+    js("requestTap(11);prepareForBackground()")
+    assert snapshot() == before, "swap rollback"
+    js(
+        "togglePause();requestSwap(10,11);phaseTimer.stop();finishForwardSwap();phaseTimer.stop();commitClear();prepareForBackground()"
+    )
+    assert snapshot() == before, "fall rollback"
+    print("Gem controls and rollback PASS")
+
+
+if game == "harvest_pocket":
+    harvest_pocket()
+elif game == "gem_cascade":
+    gem_cascade()
+else:
+    raise ValueError(game)
 v.close()
 v.setSource(QUrl())
 wait(25)

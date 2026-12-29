@@ -295,11 +295,12 @@ FocusScope {
         return String(Math.max(0, Math.min(3, Number(n || 0)))) + "/3"
     }
     function objectiveText() {
-        var parts = [tr("objective_score", "Score %1/%2").replace("%1", score).replace("%2", targetScore),
-                     tr("objective_collect", "Collect %1/%2").replace("%1", targetCollected()).replace("%2", targetCount)]
-        if (targetIce > 0) parts.push(tr("objective_ice", "Ice %1/%2").replace("%1", iceCleared()).replace("%2", targetIce))
-        if (targetBombs > 0) parts.push(tr("objective_bombs", "Bombs %1/%2").replace("%1", bombsCreated).replace("%2", targetBombs))
-        if (targetCascade > 0) parts.push(tr("objective_cascade", "Cascade %1/%2").replace("%1", bestCascadeThisLevel).replace("%2", targetCascade))
+        var parts = []
+        if (score < targetScore) parts.push(tr("objective_score","Score %1/%2").replace("%1",score).replace("%2",targetScore))
+        if (targetCollected() < targetCount) parts.push(tr("objective_collect","Collect %1/%2").replace("%1",targetCollected()).replace("%2",targetCount))
+        if (iceCleared() < targetIce) parts.push(tr("objective_ice","Ice %1/%2").replace("%1",iceCleared()).replace("%2",targetIce))
+        if (bombsCreated < targetBombs) parts.push(tr("objective_bombs","Bombs %1/%2").replace("%1",bombsCreated).replace("%2",targetBombs))
+        if (bestCascadeThisLevel < targetCascade) parts.push(tr("objective_cascade","Cascade %1/%2").replace("%1",bestCascadeThisLevel).replace("%2",targetCascade))
         return parts.join("  -  ")
     }
 
@@ -370,6 +371,7 @@ FocusScope {
         forceActiveFocus()
         if (!inputReady || i < 0 || i >= board.length) return
         cursor = i
+        message = ""
         hintCells = []
         if (boosterMode === "hammer") { useTargetBooster("hammer", i); return }
         if (boosterMode === "cross") { useTargetBooster("cross", i); return }
@@ -401,18 +403,74 @@ FocusScope {
         selected = -1
         requestSwap(a, i)
     }
+    property int gestureEpoch: 0
+    property int dragFrom: -1
+    property int dragTo: -1
+    property var preview: ({})
+
+    function neighbor(i, dx, dy) {
+        var ax = Math.abs(dx), ay = Math.abs(dy)
+        if (Math.max(ax,ay) < Math.max(8,cellSize*0.20) || Math.min(ax,ay) > Math.max(ax,ay)*0.8) return -1
+        var x = xOf(i) + (ax > ay ? (dx>0 ? 1 : -1) : 0)
+        var y = yOf(i) + (ay > ax ? (dy>0 ? 1 : -1) : 0)
+        return x<0 || x>=cols || y<0 || y>=rows ? -1 : idx(x,y)
+    }
+
+    function boosterPlan(name,p) {
+        var clear = {}
+        if (name === "hammer") clear[p] = true
+        else {
+            BoardLogic.addRow(clear,yOf(p),cols)
+            BoardLogic.addColumn(clear,xOf(p),cols,rows)
+        }
+        return {clear:clear, create:{}, transformed:{}}
+    }
+
+    function showTarget(i,dx,dy,held) {
+        if (!inputReady) return
+        dragFrom = i
+        dragTo = neighbor(i,dx,dy)
+        var after = null
+        if (boosterMode) {
+            after = {board:board,specials:specials,plan:boosterPlan(boosterMode,dragTo>=0 ? dragTo : i)}
+        } else if (held || dragTo >= 0) {
+            var other = dragTo >= 0 ? dragTo : selected
+            if (other >= 0 && BoardLogic.adjacent(i,other,cols))
+                after = BoardLogic.planAfterSwap(board,specials,i,other,cols,rows)
+            if (!after && held && specials[i])
+                after = {board:board,specials:specials,plan:BoardLogic.singleSpecialPlan(board,specials,i,cols,rows)}
+        }
+        preview = after ? BoardLogic.expandedPlanStats(after.board,after.specials,after.plan,cols,rows,decisionContext()).clear : {}
+    }
+
+    function clearTarget() {
+        dragFrom = -1
+        dragTo = -1
+        preview = {}
+    }
+
+    function cancelTarget() {
+        gestureEpoch++
+        clearTarget()
+        boosterMode = ""
+        selected = -1
+        hintCells = []
+        if (gameState === "Selecting") gameState = "Idle"
+        message = ""
+    }
+
     function requestSwipe(i, dx, dy) {
         forceActiveFocus()
         if (!inputReady) return
-        var tx = xOf(i), ty = yOf(i)
-        if (Math.abs(dx) >= Math.abs(dy)) tx += dx > 0 ? 1 : -1
-        else ty += dy > 0 ? 1 : -1
-        if (tx < 0 || tx >= cols || ty < 0 || ty >= rows) return
+        var dest = neighbor(i,dx,dy)
+        if (dest < 0) return
+        if (boosterMode) { requestTap(dest); return }
         selected = -1
-        requestSwap(i, idx(tx, ty))
+        hintCells = []
+        requestSwap(i,dest)
     }
     function requestSwap(a, b) {
-        if (!inputReady || !BoardLogic.adjacent(a, b, cols)) return
+        if (!inputReady || boosterMode || !BoardLogic.adjacent(a, b, cols)) return
         pendingA = a; pendingB = b; pendingReverse = false
         pendingLegal = BoardLogic.isLegalSwap(board, specials, a, b, cols, rows)
         pendingComboPlan = BoardLogic.comboPlan(board, specials, a, b, cols, rows)
@@ -468,6 +526,10 @@ FocusScope {
         gameState = "Idle"
     }
 
+    function specialHitsInPlan(plan) {
+        return !!plan.label || Object.keys(plan.create || {}).length > 0
+    }
+
     function beginClear(plan) {
         currentPlan = plan
         var ns = specials.slice()
@@ -485,9 +547,9 @@ FocusScope {
         else if (soundKind === "bomb") impact = 0.62
         else if (soundKind === "line") impact = 0.38
         else if (triggeredSpecials > 0) impact = 0.34
-        if (expandedCount >= 28) impact = Math.max(impact, 0.78)
-        else if (expandedCount >= 16) impact = Math.max(impact, 0.50)
-        if (impact > 0) triggerImpact(impact, soundKind)
+        if (impact > 0 && expandedCount >= 28) impact = Math.max(impact, 0.78)
+        else if (impact > 0 && expandedCount >= 16) impact = Math.max(impact, 0.50)
+        if (impact > 0 && (specialHitsInPlan(plan) || triggeredSpecials)) triggerImpact(impact, soundKind)
         clearingCells = keysAsNumbers(expanded.clear)
         clearAnimating = false; clearProgress = 0
         clearAnimating = true; clearProgress = 1
@@ -517,6 +579,7 @@ FocusScope {
             if (spec.kind === BoardLogic.NOVA) ++createdNova
             if (Number(ni[cp] || 0) > 0) ni[cp] = Number(ni[cp]) - 1
         }
+        if (!reducedMotion && (specialHits || nc[targetType] > targetCollected() || createdCount)) goalPulse.restart()
         board = nb; specials = ns; ice = ni; collected = nc
         clearAnimating = false; clearProgress = 0; clearingCells = []
         var comboBonus = 0
@@ -580,6 +643,8 @@ FocusScope {
             return
         }
         gameState = "Idle"
+        // A second move can start before the debounce expires.
+        snapshotForSave()
         markDirty(false)
     }
 
@@ -640,7 +705,7 @@ FocusScope {
     }
 
     function hintPair() {
-        if (!inputReady || !showHints) return
+        if (!inputReady || !showHints || boosterMode) return
         var action = BoardLogic.findBestAction(board, specials, cols, rows, decisionContext())
         if (!action || !action.cells || action.cells.length === 0) { startShuffle(false); return }
         hintCells = action.cells.slice()
@@ -676,6 +741,8 @@ FocusScope {
         message = tr("shuffled", "Board shuffled")
         playSfx("shuffle")
         gameState = "Idle"
+        // A second move can start before the debounce expires.
+        snapshotForSave()
         markDirty(false)
     }
 
@@ -688,6 +755,7 @@ FocusScope {
             movesLeft += 5; message = tr("extra_moves_used", "+5 moves"); haptic("medium"); playSfx("booster"); markDirty(true); return
         }
         if (Number(boosters[name] || 0) <= 0) return
+        selected = -1; hintCells = []; gameState = "Idle"
         boosterMode = boosterMode === name ? "" : name
         message = boosterMode.length ? tr("booster_pick_gem", "Choose a gem") : ""
         if (boosterMode.length) playSfx("select")
@@ -696,17 +764,11 @@ FocusScope {
         if (!inputReady || Number(boosters[name] || 0) <= 0) return
         var b = copyObject(boosters); b[name] = Number(b[name]) - 1; boosters = b; boosterMode = ""
         markDirty(false)
-        var clear = {}
-        if (name === "hammer") clear[p] = true
-        else {
-            for (var x = 0; x < cols; ++x) clear[idx(x, yOf(p))] = true
-            for (var y = 0; y < rows; ++y) clear[idx(xOf(p), y)] = true
-        }
         cascadeDepth = 1
         message = tr("booster_used", "Booster used")
         haptic(name === "cross" ? "heavy" : "medium")
         playSfx("booster")
-        beginClear({ clear: clear, create: {}, transformed: {}, specialCreated: { line: 0, bomb: 0, prism: 0 } })
+        beginClear(boosterPlan(name,p))
     }
     function retryLevel() { startLevel(level, false) }
     function nextLevel() { startLevel(level + 1, false) }
@@ -730,6 +792,7 @@ FocusScope {
     }
     function prepareForBackground() {
         if (!initialized) return
+        cancelTarget()
         try { if (audioLoader.status === Loader.Ready && audioLoader.item) audioLoader.item.pauseAll() } catch (e0) {}
         saveTimer.stop()
         phaseTimer.stop()
@@ -811,8 +874,7 @@ FocusScope {
         try {
             GameSave.set("snapshotJson", JSON.stringify(payload))
             GameSave.set("schema", 2)
-            GameSave.save("autosave")
-            dirty = false
+            dirty = GameSave.save("autosave") === false
         } catch (e) { console.warn("Gem Cascade save failed:", e) }
     }
     function restoreSnapshot(payload) {
@@ -981,7 +1043,13 @@ FocusScope {
 
     Keys.priority: Keys.BeforeItem
     Keys.onPressed: function(e) {
-        if (e.key === Qt.Key_Escape || keyMatches(e, Qt.Key_P, "p")) root.togglePause()
+        if (e.key === Qt.Key_Escape || e.key === Qt.Key_Back) {
+            if (tutorial.open) { tutorial.open = false; tutorial.dismissed() }
+            else if (boosterMode || dragFrom >= 0 || selected >= 0) cancelTarget()
+            else togglePause()
+        }
+        else if (tutorial.open) return
+        else if (keyMatches(e, Qt.Key_P, "p")) root.togglePause()
         else if (e.key === Qt.Key_Left || keyMatches(e, Qt.Key_A, "a")) root.moveCursor(-1, 0)
         else if (e.key === Qt.Key_Right || keyMatches(e, Qt.Key_D, "d")) root.moveCursor(1, 0)
         else if (e.key === Qt.Key_Up || keyMatches(e, Qt.Key_W, "w")) root.moveCursor(0, -1)
@@ -993,84 +1061,79 @@ FocusScope {
         e.accepted = true
     }
 
-    property real pagePadding: Math.max(8, root.themeNumber("alias.page.padding"))
-    property real pageGap: Math.max(6, root.themeNumber("alias.page.gap"))
-    property bool portrait: height > width * 1.05
-    property real boardAvailableWidth: Math.max(80, page.width - (portrait ? 0 : Math.min(300, page.width * 0.28)) - (portrait ? 0 : pageGap))
-    property real boardAvailableHeight: Math.max(80, playArea.height)
-    property real cellGap: Math.max(1, root.themeNumber("alias.gameTile.gap"))
-    property real cellSize: Math.max(6, Math.min(82, Math.min((boardAvailableWidth - cellGap * 7) / 8, (boardAvailableHeight - cellGap * 7) / 8)))
-    property real boardPixelSize: cellSize * 8 + cellGap * 7
+    readonly property real pagePadding: Math.min(12, Math.max(6, root.themeNumber("alias.page.padding")))
+    readonly property real pageGap: 6
+    readonly property bool portrait: page.width < 510 || page.height > page.width * 1.05
+    readonly property real sideWidth: portrait ? page.width : Math.min(320, Math.max(224, page.width * 0.42))
+    readonly property real cellGap: Math.min(4, Math.max(2,root.themeNumber("alias.gameTile.gap")))
+    readonly property real cellSize: Math.max(1, Math.min(82, (Math.min(playArea.width,playArea.height)-7*cellGap)/8))
+    readonly property real boardPixelSize: cellSize * 8 + cellGap * 7
 
-    Column {
+    Item {
         id: page
         anchors.fill: parent
         anchors.topMargin: root.pagePadding + root.SafeArea.margins.top
         anchors.bottomMargin: root.pagePadding + root.SafeArea.margins.bottom
         anchors.leftMargin: root.pagePadding + root.SafeArea.margins.left
         anchors.rightMargin: root.pagePadding + root.SafeArea.margins.right
-        spacing: root.pageGap
 
-        UiPanel { themeRevision: root.themeRevision;
-            width: parent.width
-            implicitHeight: header.implicitHeight + root.themeNumber("alias.card.padding") * 2
-            surfaceToken: "surface.panel"
-            Flow {
-                id: header
-                anchors.fill: parent
-                anchors.margins: root.themeNumber("alias.card.padding")
-                spacing: root.themeNumber("alias.card.gap")
-                UiText { themeRevision: root.themeRevision; text: root.tr("title", "Gem Cascade"); font.bold: true; sizeToken: "metric.font.lg" }
-                HudChip { themeRevision: root.themeRevision; label: root.tr("level", "Level"); value: String(root.level) }
-                HudChip { themeRevision: root.themeRevision; label: root.tr("score", "Score"); value: String(root.score) }
-                HudChip { themeRevision: root.themeRevision; label: root.tr("moves", "Moves"); value: String(root.movesLeft); valueColorToken: root.movesLeft > 5 ? "color.accent" : "color.info" }
-                HudChip { themeRevision: root.themeRevision; label: root.tr("stars", "Stars"); value: root.starsText(Number(root.starsByLevel[String(root.level)] || 0)); valueColorToken: "color.accent" }
-                HudChip { themeRevision: root.themeRevision; label: root.tr("cascade", "Cascade"); value: "x" + (root.cascadeDepth > 0 ? root.cascadeMultiplier : 1) }
-            }
-        }
-
-        UiPanel { themeRevision: root.themeRevision;
-            width: parent.width
-            implicitHeight: objectiveColumn.implicitHeight + root.themeNumber("alias.card.padding") * 2
-            surfaceToken: "surface.card"
+        UiPanel {
+            id: header
+            themeRevision: root.themeRevision
+            width: root.sideWidth
+            anchors.right: parent.right
+            height: objectives.height + 20
             Column {
-                id: objectiveColumn
-                anchors.fill: parent
-                anchors.margins: root.themeNumber("alias.card.padding")
-                spacing: root.themeNumber("metric.space.xs")
+                id: objectives
+                x: 10; y: 10
+                width: parent.width-20
+                spacing: 6
+                UiText {
+                    themeRevision: root.themeRevision
+                    width: parent.width
+                    font.bold: true
+                    colorToken: "color.accent"
+                    text: root.tr("moves","Moves")+" "+movesLeft+"  |  "+root.tr("level","Level")+" "+level+"  |  "+score
+                }
                 Row {
                     width: parent.width
-                    spacing: Math.max(4, root.themeNumber("metric.space.xs"))
+                    spacing: 6
                     Image {
-                        width: Math.max(22, root.themeNumber("metric.icon.md")); height: width
-                        source: Qt.resolvedUrl("assets/gems/" + root.gemFiles[root.targetType])
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
+                        width: 26; height: 26
+                        visible: root.targetCollected()<root.targetCount
+                        source: Qt.resolvedUrl("assets/gems/"+root.gemFiles[root.targetType])
                     }
-                    UiText { themeRevision: root.themeRevision;
-                        width: Math.max(1, parent.width - x)
+                    UiText {
+                        themeRevision: root.themeRevision
+                        width: parent.width - (root.targetCollected()<root.targetCount ? 32 : 0)
                         text: root.objectiveText()
-                        font.bold: true
-                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.Wrap
                     }
                 }
-                UiBar { themeRevision: root.themeRevision; width: parent.width; height: Math.max(5, root.themeNumber("metric.space.xs")); value: Math.min(1, root.score / Math.max(1, root.targetScore)); to: 1; fillToken: "color.primary" }
+                UiBar {
+                    themeRevision: root.themeRevision
+                    width: parent.width; height: 5
+                    value: Math.min(1,root.score/Math.max(1,root.targetScore))
+                    to: 1; fillToken: "color.primary"
+                }
+            }
+            SequentialAnimation on scale {
+                id: goalPulse
+                running: false
+                NumberAnimation { to: 1.025; duration: 95 }
+                NumberAnimation { to: 1; duration: 130 }
             }
         }
-
         Item {
             id: playArea
-            width: parent.width
-            height: Math.max(120, parent.height - y - actions.implicitHeight - statusText.implicitHeight - root.pageGap * 2)
-
-            Row {
-                id: landscapeRow
-                anchors.centerIn: parent
-                spacing: root.pageGap
-
+            width: parent.width - (root.portrait ? 0 : root.sideWidth + 12)
+            y: root.portrait ? header.height + root.pageGap : 0
+            height: root.portrait ? statusText.y - y - root.pageGap : parent.height
+            Item {
+                anchors.fill: parent
                 Item {
                     id: boardStage
+                    anchors.centerIn: parent
                     width: root.boardPixelSize
                     height: root.boardPixelSize
                     scale: 1.0 - root.shufflePulse * 0.08
@@ -1085,6 +1148,13 @@ FocusScope {
                             model: root.cols * root.rows
                             Components.GemCell { themeRevision: root.themeRevision;
                                 cellIndex: index
+                                enabled: root.inputReady && !tutorial.open
+                                epoch: root.gestureEpoch
+                                affected: !!root.preview[index]
+                                neighbor: index === root.dragTo
+                                origin: index === root.dragFrom
+                                onAiming: function(i,dx,dy,held) { root.showTarget(i,dx,dy,held) }
+                                onEnded: root.clearTarget()
                                 gem: Number(root.board[index] === undefined ? -1 : root.board[index])
                                 special: Number(root.specials[index] || 0)
                                 iceLayer: Number(root.ice[index] || 0)
@@ -1097,11 +1167,11 @@ FocusScope {
                                 reducedMotion: root.reducedMotion
                                 gemFiles: root.gemFiles
                                 gemColors: root.gemColors
-                                swapX: index === root.swapA ? (root.xOf(root.swapB) - root.xOf(root.swapA)) * root.cellSize * root.swapProgress
-                                     : index === root.swapB ? (root.xOf(root.swapA) - root.xOf(root.swapB)) * root.cellSize * root.swapProgress : 0
-                                swapY: index === root.swapA ? (root.yOf(root.swapB) - root.yOf(root.swapA)) * root.cellSize * root.swapProgress
-                                     : index === root.swapB ? (root.yOf(root.swapA) - root.yOf(root.swapB)) * root.cellSize * root.swapProgress : 0
-                                fallY: index < root.fallDistance.length ? -Number(root.fallDistance[index] || 0) * root.cellSize * (1 - root.fallProgress) : 0
+                                swapX: index === root.swapA ? (root.xOf(root.swapB) - root.xOf(root.swapA)) * (root.cellSize+root.cellGap) * root.swapProgress
+                                     : index === root.swapB ? (root.xOf(root.swapA) - root.xOf(root.swapB)) * (root.cellSize+root.cellGap) * root.swapProgress : 0
+                                swapY: index === root.swapA ? (root.yOf(root.swapB) - root.yOf(root.swapA)) * (root.cellSize+root.cellGap) * root.swapProgress
+                                     : index === root.swapB ? (root.yOf(root.swapA) - root.yOf(root.swapB)) * (root.cellSize+root.cellGap) * root.swapProgress : 0
+                                fallY: index < root.fallDistance.length ? -Number(root.fallDistance[index] || 0) * (root.cellSize+root.cellGap) * (1 - root.fallProgress) : 0
                                 spawned: index < root.spawnedFlags.length ? Boolean(root.spawnedFlags[index]) : false
                                 fallProgress: root.fallProgress
                                 shufflePulse: root.shufflePulse
@@ -1150,49 +1220,70 @@ FocusScope {
                     }
                 }
 
-                UiPanel { themeRevision: root.themeRevision;
-                    visible: !root.portrait && root.width >= 760
-                    width: Math.min(290, root.width * 0.26)
-                    height: root.boardPixelSize
-                    surfaceToken: "surface.panel"
-                    Column {
-                        anchors.fill: parent
-                        anchors.margins: root.themeNumber("alias.card.padding")
-                        spacing: root.themeNumber("alias.card.gap")
-                        UiText { themeRevision: root.themeRevision; width: parent.width; text: root.tr("boosters", "Boosters"); font.bold: true }
-                        Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: parent.width; rootText: root.tr("booster_hammer", "Hammer"); count: Number(root.boosters.hammer || 0); active: root.boosterMode === "hammer"; iconSource: Qt.resolvedUrl("assets/icons/booster_hammer.svg"); onActivated: root.activateBooster("hammer") }
-                        Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: parent.width; rootText: root.tr("booster_shuffle", "Shuffle"); count: Number(root.boosters.shuffle || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_shuffle.svg"); onActivated: root.activateBooster("shuffle") }
-                        Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: parent.width; rootText: root.tr("booster_cross", "Cross Blast"); count: Number(root.boosters.cross || 0); active: root.boosterMode === "cross"; iconSource: Qt.resolvedUrl("assets/icons/booster_cross.svg"); onActivated: root.activateBooster("cross") }
-                        Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: parent.width; rootText: root.tr("booster_extra", "Extra Moves"); count: Number(root.boosters.extra || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_extra.svg"); onActivated: root.activateBooster("extra") }
-                        UiText { themeRevision: root.themeRevision; width: parent.width; text: root.tr("controls_desktop", "Mouse/touch: click or drag - Keyboard: WASD/arrows, Enter, H, P/Esc"); colorToken: "color.textMuted"; sizeToken: "metric.font.xs" }
+            }
+        }
+        Column {
+            id: actions
+            width: root.sideWidth
+            height: implicitHeight
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            spacing: 5
+            Row {
+                spacing: 4
+                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_hammer_short", "Hammer"); count: Number(root.boosters.hammer || 0); active: root.boosterMode === "hammer"; iconSource: Qt.resolvedUrl("assets/icons/booster_hammer.svg"); onActivated: root.activateBooster("hammer") }
+                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_shuffle_short", "Shuffle"); count: Number(root.boosters.shuffle || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_shuffle.svg"); onActivated: root.activateBooster("shuffle") }
+                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_cross_short", "Cross"); count: Number(root.boosters.cross || 0); active: root.boosterMode === "cross"; iconSource: Qt.resolvedUrl("assets/icons/booster_cross.svg"); onActivated: root.activateBooster("cross") }
+                Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; width: (actions.width-12)/4; height: 48; rootText: root.tr("booster_extra_short", "+5"); count: Number(root.boosters.extra || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_extra.svg"); onActivated: root.activateBooster("extra") }
+            }
+            Row {
+                spacing: 4
+                readonly property real cell: (actions.width-8)/3
+                UiButton {
+                    themeRevision: root.themeRevision
+                    width: parent.cell; height: 48
+                    enabled: root.inputReady && root.showHints && !root.boosterMode
+                    text: root.tr("hint_button","Hint")
+                    onActivated: root.hintPair()
+                }
+                UiButton {
+                    themeRevision: root.themeRevision
+                    width: parent.cell; height: 48
+                    enabled: root.inputReady || root.levelComplete || root.gameOver
+                    primary: root.levelComplete || root.gameOver
+                    text: root.levelComplete ? root.tr("next_level","Next Level") : root.gameOver ? root.tr("retry","Retry") :
+                          root.boosterMode ? root.tr("close","Close") : root.tr("pause","Pause")
+                    onActivated: {
+                        if (root.levelComplete) root.nextLevel()
+                        else if (root.gameOver) root.retryLevel()
+                        else if (root.boosterMode) root.cancelTarget()
+                        else root.togglePause()
                     }
+                }
+                UiButton {
+                    themeRevision: root.themeRevision
+                    width: parent.cell; height: 48
+                    enabled: root.inputReady
+                    text: root.tr("guide","Guide")
+                    onActivated: { root.cancelTarget(); tutorial.page=0; tutorial.open=true }
                 }
             }
         }
-
-        Flow {
-            id: actions
-            width: parent.width
-            height: implicitHeight
-            spacing: root.themeNumber("alias.button.gap")
-            UiButton { themeRevision: root.themeRevision; text: root.tr("hint_button", "Hint"); shortcutText: "H"; enabled: root.inputReady && root.showHints; onActivated: root.hintPair() }
-            UiButton { themeRevision: root.themeRevision; text: root.gameState === "Paused" ? root.tr("resume", "Resume") : root.tr("pause", "Pause"); shortcutText: "Esc"; enabled: root.inputReady || root.gameState === "Paused"; onActivated: root.togglePause() }
-            UiButton { themeRevision: root.themeRevision; text: root.tr("guide", "Guide"); onActivated: { tutorial.page = 0; tutorial.open = true } }
-            Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; visible: root.portrait || root.width < 760; rootText: root.tr("booster_hammer_short", "Hammer"); count: Number(root.boosters.hammer || 0); active: root.boosterMode === "hammer"; iconSource: Qt.resolvedUrl("assets/icons/booster_hammer.svg"); onActivated: root.activateBooster("hammer") }
-            Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; visible: root.portrait || root.width < 760; rootText: root.tr("booster_shuffle_short", "Shuffle"); count: Number(root.boosters.shuffle || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_shuffle.svg"); onActivated: root.activateBooster("shuffle") }
-            Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; visible: root.portrait || root.width < 760; rootText: root.tr("booster_cross_short", "Cross"); count: Number(root.boosters.cross || 0); active: root.boosterMode === "cross"; iconSource: Qt.resolvedUrl("assets/icons/booster_cross.svg"); onActivated: root.activateBooster("cross") }
-            Components.BoosterButton { themeRevision: root.themeRevision; interactionEnabled: root.inputReady; visible: root.portrait || root.width < 760; rootText: root.tr("booster_extra_short", "+5"); count: Number(root.boosters.extra || 0); iconSource: Qt.resolvedUrl("assets/icons/booster_extra.svg"); onActivated: root.activateBooster("extra") }
-            UiButton { themeRevision: root.themeRevision; visible: root.levelComplete; text: root.tr("next_level", "Next Level"); primary: true; onActivated: root.nextLevel() }
-            UiButton { themeRevision: root.themeRevision; visible: root.gameOver; text: root.tr("retry", "Retry"); primary: true; onActivated: root.retryLevel() }
-        }
-
-        UiText { themeRevision: root.themeRevision;
+        UiText {
             id: statusText
-            width: parent.width
-            text: root.message.length > 0 ? root.message : root.tr("gameplay_tip", "Match 4 => Line - T/L => Bomb - Match 5 => Prism - Match 6 => Nova - Click specials to trigger or combine adjacent specials.")
-            colorToken: "color.textMuted"
+            themeRevision: root.themeRevision
+            anchors.right: parent.right
+            anchors.bottom: actions.top
+            anchors.bottomMargin: 5
+            width: root.sideWidth
+            height: root.portrait ? 44 : Math.max(1,actions.y-header.height-10)
+            verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
-            sizeToken: "metric.font.xs"
+            text: root.message || root.tr("gameplay_tip","Match gems")
+            wrapMode: Text.Wrap
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 9
+            colorToken: root.message ? "color.text" : "color.textMuted"
         }
     }
 
@@ -1248,6 +1339,7 @@ FocusScope {
         target: typeof GameInput !== "undefined" ? GameInput : null
         ignoreUnknownSignals: true
         function onActionPressed(action, value) {
+            if (tutorial.open) return
             if (action === "move_left") root.moveCursor(-1, 0)
             else if (action === "move_right") root.moveCursor(1, 0)
             else if (action === "up") root.moveCursor(0, -1)

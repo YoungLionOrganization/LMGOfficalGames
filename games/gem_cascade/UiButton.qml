@@ -39,6 +39,13 @@ UiPanel {
         id: label
         themeRevision: root.themeRevision
         anchors.centerIn: parent
+        width: Math.max(1,parent.width-8)
+        height: parent.height-4
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        fontSizeMode: Text.Fit
+        minimumPixelSize: 9
+        wrapMode: Text.Wrap
         text: root.text
         colorToken: root.primary ? "color.background" : "color.text"
         sizeToken: "metric.font.sm"

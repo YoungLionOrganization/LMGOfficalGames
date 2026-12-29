@@ -38,6 +38,7 @@ UiButton {
         }
         UiText {
             themeRevision: root.themeRevision
+            visible: root.width >= 122
             text: root.rootText
             colorToken: root.primary ? "color.background" : "color.text"
             sizeToken: "metric.font.xs"
