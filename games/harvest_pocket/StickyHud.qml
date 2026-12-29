@@ -31,8 +31,8 @@ UiPanel {
         HudChip { label: root.coinsLabel; value: root.coinsValue; valueColorToken: "color.special" }
         HudChip { label: root.energyLabel; value: root.energyValue; valueColorToken: "color.primary" }
         HudChip { label: root.dayLabel; value: root.dayValue }
-        HudChip { label: root.seasonLabel; value: root.seasonValue; valueColorToken: "color.accent" }
-        HudChip { label: root.weatherLabel; value: root.weatherValue }
+        HudChip { visible: !root.compact; label: root.seasonLabel; value: root.seasonValue; valueColorToken: "color.accent" }
+        HudChip { visible: !root.compact; label: root.weatherLabel; value: root.weatherValue }
         HudChip { visible: !root.compact; label: root.levelLabel; value: root.levelValue }
         HudChip { visible: !root.compact; label: root.reputationLabel; value: root.reputationValue; valueColorToken: "color.accent" }
     }

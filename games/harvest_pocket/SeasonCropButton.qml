@@ -4,6 +4,7 @@ UiPanel {
     id: root
     property url iconSource
     property string cropName: ""
+    property string detail
     property real seedCount: 0
     property var seasons: []
     property int currentSeason: 0
@@ -20,7 +21,7 @@ UiPanel {
     border.width: selected ? 2 : 1
     border.color: selected || hover.hovered ? GameTheme.color("color.primaryHover") : GameTheme.color("color.border")
     implicitWidth: 132
-    implicitHeight: 76
+    implicitHeight: Math.max(76, info.implicitHeight + 16)
     opacity: enabled ? (inCurrentSeason ? 1.0 : 0.78) : 0.40
     scale: tap.pressed ? 0.97 : (hover.hovered ? 1.012 : 1.0)
     Behavior on scale { NumberAnimation { duration: 80 } }
@@ -37,6 +38,7 @@ UiPanel {
             cache: true
         }
         Column {
+            id: info
             width: Math.max(70, parent.width - 48)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
@@ -45,13 +47,13 @@ UiPanel {
                 text: root.cropName
                 font.bold: true
                 elide: Text.ElideRight
-                maximumLineCount: 1
+                wrapMode: Text.Wrap
                 colorToken: root.selected ? "color.background" : "color.text"
                 sizeToken: "metric.font.xs"
             }
             UiText {
                 width: parent.width
-                text: root.seedCount
+                text: root.detail
                 colorToken: root.selected ? "color.background" : "color.textMuted"
                 sizeToken: "metric.font.xs"
             }

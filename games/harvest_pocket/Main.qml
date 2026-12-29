@@ -29,7 +29,7 @@ FocusScope {
     readonly property int dryFieldCount: countDryGrowingPlots()
     readonly property int readyFieldCount: countReadyPlots()
     readonly property int selectedZoneFertilizableCount: countFertilizableInZone(selectedIrrigationZone)
-    readonly property bool inputLocked: nextDayTransitionRunning || pendingTab >= 0 || tabSwitchAnimation.running
+    readonly property bool inputLocked: panel !== "" || nextDayTransitionRunning || pendingTab >= 0 || tabSwitchAnimation.running
     readonly property var selectedPlotState: plotState(selectedPlot)
     readonly property bool selectedPlotReady: isHarvestReady(selectedPlot)
 
@@ -202,20 +202,85 @@ FocusScope {
         } catch (e) { ambientAudioKey = "" }
     }
 
+    property string panel: ""
+    property var offsets: [0, 0, 0, 0, 0]
+    property int gestureRevision: 0
+    property bool repositionPlot: false
+    readonly property bool shortScreen: height < 450
+    readonly property bool needsWater: selectedPlotState.crop !== "" && !selectedPlotReady &&
+                                       !effectiveWatered(selectedPlot, selectedPlotState)
+
+    function openPanel(name) {
+        gestureRevision++
+        panel = name
+        panelScroll.contentY = 0
+        forceActiveFocus()
+    }
+
+    function revealPlot() {
+        var cell = farmGrid.children[selectedPlot]
+        if (!cell || activeTab !== 0) return
+        var y = cell.mapToItem(scroll, 0, 0).y
+        scroll.contentY += Math.min(0, y) + Math.max(0, y + cell.height - scroll.height)
+        scroll.returnToBounds()
+    }
+
+    // Coalesce layout changes and navigation into one restoration after polish.
+    property bool restorePending: false
+    function restorePosition() {
+        if (!restorePending || pendingTab >= 0) return
+        restorePending = false
+        mainColumn.forceLayout()
+        scroll.cancelFlick()
+        scroll.contentY = Math.max(0, Math.min(offsets[activeTab], scroll.contentHeight - scroll.height))
+        if (activeTab === 0 && repositionPlot) {
+            repositionPlot = false
+            revealPlot()
+        }
+    }
+    function scheduleRestore() {
+        restorePending = true
+        Qt.callLater(root.restorePosition)
+    }
+    onColumnsChanged: if (gameLoaded) {
+        repositionPlot = true
+        if (!activeTab) scheduleRestore()
+    }
+    function changeTab(index) {
+        activeTab = index
+        pendingTab = -1
+        scheduleRestore()
+    }
     function switchTab(index) {
         index = Math.max(0, Math.min(4, Math.floor(Number(index))))
-        if (index === activeTab || pendingTab >= 0 || tabSwitchAnimation.running) return
+        if (panel || nextDayTransitionRunning) return
+        tabSwitchAnimation.stop()
+        pendingTab = -1
+        tabContentOpacity = 1
+        tabContentOffset = 0
+        if (index === activeTab) return
+        scroll.cancelFlick()
+        if (!restorePending) offsets[activeTab] = scroll.contentY
+        restorePending = false
         root.playSfx("tab", 0.16)
         if (root.reducedMotion) {
-            activeTab = index
-            tabContentOpacity = 1.0
-            tabContentOffset = 0
-            if (typeof scroll !== "undefined") scroll.contentY = 0
+            changeTab(index)
             return
         }
         pendingTab = index
         tabSlideDirection = index > activeTab ? 1 : -1
         tabSwitchAnimation.restart()
+    }
+
+    function plotInfo(i) {
+        var p = plotState(i)
+        if (!p.crop) return "#" + (i+1) + " | " + tr("field_state_empty")
+        var crop = cropDef(p.crop)
+        var source = waterSourceForPlot(i, p)
+        return "#" + (i+1) + " | " + tr(crop.key) + " | " +
+               (isHarvestReady(i) ? tr("ready_to_harvest") :
+                tr("water_source_"+(source || "none")) + " | " + (crop.days-p.age) + " " + tr("days_unit")) +
+               (p.fertilized ? " | " + tr("field_state_fertilized") : "")
     }
 
     function showReward(text, iconSource, colorToken) {
@@ -1195,6 +1260,7 @@ FocusScope {
         for (var c=0; c<candidates.length && result.length<targetCount; ++c) {
             var idx = candidates[c].i
             var p = plotState(idx)
+            if (isHarvestReady(idx)) continue
             if (p.crop !== "" && !effectiveWatered(idx, p)) result.push(idx)
         }
         return result
@@ -1415,14 +1481,17 @@ FocusScope {
         message = tr(d.key) + " - " + tr("label_growth") + " " + p.age + "/" + d.days
     }
 
+    function seedCost(crop) {
+        return Math.max(1, Math.round(crop.seedCost * (1 - Number(projectLevels.research_center || 0) * 0.03)))
+    }
+
     function buySeed(cropIndex) {
         var d = FarmData.crops[cropIndex]
         if (!cropUnlocked(d)) {
             message = tr("msg_crop_locked") + " " + d.level
             return
         }
-        var discount = Number(projectLevels.research_center || 0) * 0.03
-        var cost = Math.max(1, Math.round(d.seedCost * (1 - discount)))
+        var cost = seedCost(d)
         if (coins < cost) {
             message = tr("msg_not_enough_coins")
             return
@@ -2157,6 +2226,7 @@ FocusScope {
         y = Math.max(0, Math.min(rows - 1, y + dy))
         var candidate = Math.min(activePlotCount - 1, y * columns + x)
         selectedPlot = Math.max(0, candidate)
+        revealPlot()
     }
 
     function pause() {
@@ -2232,10 +2302,8 @@ FocusScope {
         }
         ScriptAction {
             script: {
-                root.activeTab = root.pendingTab
-                root.pendingTab = -1
+                root.changeTab(root.pendingTab)
                 root.tabContentOffset = root.tabSlideDirection * 12
-                scroll.contentY = 0
             }
         }
         ParallelAnimation {
@@ -2245,6 +2313,11 @@ FocusScope {
     }
 
     Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+            gestureRevision++
+            if (panel) { openPanel(""); event.accepted = true }
+            return
+        }
         if (root.inputLocked) { event.accepted = true; return }
         if (event.key === Qt.Key_N) { nextDay(); event.accepted = true; return }
         if (root.activeTab !== 0) return
@@ -2271,7 +2344,7 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.topMargin: 6
         width: Math.min(parent.width - 12, root.wideLayout ? 1180 : parent.width - 12)
-        compact: root.compactLayout
+        compact: root.compactLayout || root.shortScreen
         coinsLabel: root.tr("coins")
         coinsValue: root.fmt(root.coins)
         energyLabel: root.tr("energy")
@@ -2331,7 +2404,6 @@ FocusScope {
         z: 21
         visible: root.activeTab === 0
         enabled: !root.inputLocked
-        compact: root.compactLayout
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(parent.width - 12, root.wideLayout ? 1180 : parent.width - 12)
         anchors.bottom: root.compactLayout ? bottomNavigation.top : parent.bottom
@@ -2339,22 +2411,19 @@ FocusScope {
         cropIcon: Qt.resolvedUrl("assets/crops/" + root.selectedCrop.id + ".svg")
         cropName: root.tr(root.selectedCrop.key)
         seedInfo: root.tr("label_seed") + ": " + root.fmt(Number(root.inventory[root.selectedCrop.id + "Seed"] || 0))
-        buyText: root.tr("buy_seed")
-        buySubText: root.fmt(Math.max(1, Math.round(root.selectedCrop.seedCost * (1 - Number(root.projectLevels.research_center || 0) * 0.03)))) + " " + root.tr("coins")
-        fertilizeText: root.tr("fertilize")
-        fertilizerInfo: root.fmt(Number(root.inventory.fertilizer || 0))
-        harvestText: root.tr("harvest_selected")
-        harvestInfo: root.selectedPlotReady ? (root.energy > 0 ? root.tr("ready_to_harvest") : root.tr("msg_no_energy")) : ""
+        toolsText: root.tr("smart_fields")
         harvestVisible: root.selectedPlotReady
-        canHarvest: root.selectedPlotReady && root.energy > 0
+        actionText: root.tr(root.selectedPlotReady ? "pick" : root.needsWater ? "irrigate" :
+                            root.selectedPlotState.crop ? "label_growth" : "sow")
+        actionIcon: Qt.resolvedUrl(root.needsWater ? "assets/ui/water.svg" : "assets/ui/seed.svg")
+        actionInfo: "#" + (root.selectedPlot+1) + " | " + (root.energy <= 0 ? root.tr("msg_no_energy") :
+                    root.selectedPlotState.crop ? root.tr(root.cropDef(root.selectedPlotState.crop).key) : root.tr(root.selectedCrop.key))
+        canAct: root.energy > 0 && (root.selectedPlotReady || root.needsWater || !root.selectedPlotState.crop)
         nextDayText: root.nextDayWarningArmed ? root.tr("next_day_confirm") : root.tr("next_day")
-        nextDaySubText: root.nextDayWarningArmed ? root.tr("next_day_warning_short") : ""
-        canBuySeed: root.cropUnlocked(root.selectedCrop)
-        canFertilize: Number(root.inventory.fertilizer || 0) > 0 && root.selectedPlotState && root.selectedPlotState.crop !== "" && !root.selectedPlotState.fertilized && !root.selectedPlotReady
         warningArmed: root.nextDayWarningArmed
-        transitionRunning: root.nextDayTransitionRunning
-        onBuySeed: root.buySeed(root.selectedSeed)
-        onFertilize: root.fertilize(root.selectedPlot)
+        onCatalogue: root.openPanel("seeds")
+        onTools: root.openPanel("tools")
+        onApplyAction: root.interact(root.selectedPlot)
         onHarvest: root.harvest(root.selectedPlot)
         onNextDay: root.nextDay()
     }
@@ -2364,6 +2433,7 @@ FocusScope {
         anchors.fill: parent
         anchors.topMargin: stickyHud.height + 12 + (topNavigation.visible ? topNavigation.height + 5 : 0)
         anchors.bottomMargin: (farmActionBar.visible ? farmActionBar.height + 12 : 6) + (bottomNavigation.visible ? bottomNavigation.height + 5 : 0)
+        interactive: !root.inputLocked
         contentWidth: width
         contentHeight: mainColumn.implicitHeight + root.contentPadding * 2
         clip: true
@@ -2380,101 +2450,15 @@ FocusScope {
 
             Column {
                 width: parent.width
-                spacing: 9
+                spacing: root.shortScreen ? 2 : 9
                 visible: activeTab === 0
 
-                UiPanel {
+                UiText {
                     width: parent.width
-                    implicitHeight: farmHeader.implicitHeight + 20
-                    Row {
-                        id: farmHeader
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.margins: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 12
-                        Image { width:42; height:42; source:Qt.resolvedUrl("assets/weather/"+weather+".svg"); fillMode:Image.PreserveAspectFit; cache:true }
-                        Column {
-                            width: Math.max(100, parent.width - 58)
-                            UiText { width:parent.width; text:tr(seasonKey)+" - "+tr("day")+" "+seasonDay+"/7 - "+tr("weather_"+weather); font.bold:true }
-                            UiText { width:parent.width; text:tr("farm_weather_hint_"+weather); colorToken:"color.textMuted"; sizeToken:"metric.font.xs" }
-                        }
-                    }
+                    text: root.plotInfo(root.selectedPlot)
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
                 }
-
-                UiPanel {
-                    width: parent.width
-                    implicitHeight: plantingColumn.implicitHeight + 18
-                    Column {
-                        id: plantingColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 9
-                        spacing: 8
-
-                        Flow {
-                            width: parent.width
-                            spacing: 7
-                            Row {
-                                spacing: 7
-                                Image { width:26; height:26; source:Qt.resolvedUrl("assets/ui/seed.svg"); fillMode:Image.PreserveAspectFit; cache:true }
-                                UiText { anchors.verticalCenter:parent.verticalCenter; text:tr("planting"); font.bold:true }
-                            }
-                            Row {
-                                spacing: 5
-                                Image { width:22; height:22; source:Qt.resolvedUrl("assets/seasons/"+["spring","summer","autumn","winter"][root.seasonIndex]+".svg"); fillMode:Image.PreserveAspectFit; cache:true }
-                                UiText { anchors.verticalCenter:parent.verticalCenter; text:tr("current_season")+": "+tr(root.seasonKey); colorToken:"color.textMuted"; sizeToken:"metric.font.xs" }
-                            }
-                            UiButton { compact:true; primary:!root.showAllCrops; text:tr("this_season"); onActivated:{root.showAllCrops=false; root.ensureSeasonSelection()} }
-                            UiButton { compact:true; primary:root.showAllCrops; text:tr("all_crops"); onActivated:root.showAllCrops=true }
-                        }
-
-                        Flow {
-                            id: cropChooser
-                            width: parent.width
-                            spacing: 6
-                            Repeater {
-                                model: root.cropChooserIndexes
-                                SeasonCropButton {
-                                    property int cropIndex: Number(modelData)
-                                    property var crop: FarmData.crops[cropIndex]
-                                    selected: root.selectedSeed === cropIndex
-                                    enabled: root.cropUnlocked(crop)
-                                    iconSource: Qt.resolvedUrl("assets/crops/"+crop.id+".svg")
-                                    cropName: tr(crop.key)
-                                    seedCount: Number(root.inventory[crop.id+"Seed"]||0)
-                                    seasons: crop.seasons
-                                    currentSeason: root.seasonIndex
-                                    inCurrentSeason: root.cropNaturallyInSeason(crop)
-                                    onActivated: root.selectedSeed=cropIndex
-                                }
-                            }
-                        }
-
-                        UiPanel {
-                            width: parent.width
-                            implicitHeight: selectedCropFlow.implicitHeight + 16
-                            surfaceToken: "surface.control"
-                            Flow {
-                                id: selectedCropFlow
-                                anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 9
-                                Image { width:48; height:48; source:Qt.resolvedUrl("assets/crops/"+root.selectedCrop.id+".svg"); fillMode:Image.PreserveAspectFit; cache:true }
-                                Column {
-                                    width: Math.max(150, Math.min(360, selectedCropFlow.width - 210))
-                                    spacing: 2
-                                    UiText { width:parent.width; text:tr(root.selectedCrop.key); font.bold:true }
-                                    UiText { width:parent.width; text:tr("grows_in")+": "+root.cropSeasonText(root.selectedCrop); colorToken:"color.textMuted"; sizeToken:"metric.font.xs" }
-                                    UiText { width:parent.width; text:tr("growth_days")+": "+root.selectedCrop.days+" | "+tr("label_seed")+": "+fmt(Number(root.inventory[root.selectedCrop.id+"Seed"]||0)); colorToken:"color.textMuted"; sizeToken:"metric.font.xs" }
-                                    UiText { width:parent.width; text:tr(root.cropPlantStatusKey(root.selectedCrop)); font.bold:true; sizeToken:"metric.font.xs" }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 UiPanel {
                     width: parent.width
                     implicitHeight: farmGrid.implicitHeight + 20
@@ -2490,7 +2474,7 @@ FocusScope {
                             FarmPlot {
                                 property var p: root.plotState(index)
                                 width: Math.max(54, Math.min(88, (mainColumn.width - 42 - farmGrid.spacing*(root.columns-1)) / root.columns))
-                                height: width
+                                height: root.shortScreen ? Math.min(66, width) : width
                                 plotIndex: index
                                 plotData: p
                                 unlocked: index < root.activePlotCount
@@ -2504,7 +2488,9 @@ FocusScope {
                                 zoneCoverage: root.irrigationZoneCoverage(root.irrigationZoneForPlot(index))
                                 selectedZone: root.irrigationZoneForPlot(index) === root.selectedIrrigationZone
                                 greenhouseCovered: index < Math.min(root.activePlotCount, root.greenhouseCount)
-                                ready: p.crop!=="" && p.age>=root.cropDef(p.crop).days
+                                ready: root.isHarvestReady(index)
+                                revision: root.gestureRevision
+                                onInspect: function(i) { root.selectedPlot=i; root.openPanel("tools") }
                                 reducedMotion: root.reducedMotion || root.visualQuality==="low"
                                 animationPulse: root.animationPulse
                                 swayAmount: root.weather==="wind" ? 2.4 : (root.weather==="storm" ? 3.0 : 0.75)
@@ -2949,6 +2935,107 @@ FocusScope {
                     horizontalAlignment:Text.AlignHCenter
                     colorToken:"color.textMuted"
                     sizeToken:"metric.font.xs"
+                }
+            }
+        }
+    }
+
+    // Passive points let the Flickable own drags. Invalidate both taps on a second finger.
+    PointHandler { id: firstPoint; acceptedDevices: PointerDevice.TouchScreen }
+    PointHandler {
+        acceptedDevices: PointerDevice.TouchScreen
+        onActiveChanged: if (active && firstPoint.active) root.gestureRevision++
+    }
+    Item {
+        anchors.fill: parent
+        z: 930
+        visible: root.panel !== ""
+        Rectangle { anchors.fill: parent; color: "black"; opacity: 0.45 }
+        MouseArea { anchors.fill: parent; onClicked: root.openPanel("") }
+        UiPanel {
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width, 560)
+            height: Math.min(parent.height * 0.84, panelBody.height + 80)
+            MouseArea { anchors.fill: parent }
+            UiButton {
+                width: parent.width - 16
+                x: 8; y: 6; height: 48
+                text: root.tr("dismiss")
+                onActivated: root.openPanel("")
+            }
+            Flickable {
+                id: panelScroll
+                anchors.fill: parent
+                anchors.margins: 10
+                anchors.topMargin: 62
+                clip: true
+                contentHeight: panelBody.height
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: panelBody
+                    width: parent.width
+                    spacing: 8
+                    UiText {
+                        width: parent.width
+                        text: tr(seasonKey)+" | "+seasonDay+"/7 | "+tr("weather_"+weather)+" | "+tr("farm_weather_hint_"+weather)
+                    }
+                    Column {
+                        visible: root.panel === "seeds"
+                        width: parent.width
+                        spacing: 6
+                        IconButton {
+                            width: parent.width
+                            iconSource: Qt.resolvedUrl("assets/crops/"+selectedCrop.id+".svg")
+                            text: tr("buy_seed")+" | "+tr(selectedCrop.key)
+                            subText: root.seedCost(selectedCrop)+" "+tr("coins")+" | "+tr("growth_days")+" "+selectedCrop.days
+                            enabled: root.cropUnlocked(selectedCrop)
+                            onActivated: root.buySeed(root.selectedSeed)
+                        }
+                        Row {
+                            width: parent.width
+                            spacing: 6
+                            UiButton { width:(parent.width-6)/2; height:48; primary:!root.showAllCrops; text:tr("this_season"); onActivated:root.showAllCrops=false }
+                            UiButton { width:(parent.width-6)/2; height:48; primary:root.showAllCrops; text:tr("all_crops"); onActivated:root.showAllCrops=true }
+                        }
+                        Repeater {
+                            model: root.cropChooserIndexes
+                            SeasonCropButton {
+                                property int cropIndex: Number(modelData)
+                                property var crop: FarmData.crops[cropIndex]
+                                width: panelBody.width
+                                selected: root.selectedSeed === cropIndex
+                                enabled: root.cropUnlocked(crop)
+                                iconSource: Qt.resolvedUrl("assets/crops/"+crop.id+".svg")
+                                cropName: tr(crop.key)+" | "+root.seedCost(crop)+" "+tr("coins")
+                                seedCount: Number(root.inventory[crop.id+"Seed"]||0)
+                                detail: tr("label_seed")+" "+seedCount+" | "+root.cropSeasonText(crop)+" | "+
+                                        (enabled ? tr(root.cropPlantStatusKey(crop)) : tr("unlock_level")+" "+crop.level)
+                                seasons: crop.seasons
+                                currentSeason: root.seasonIndex
+                                inCurrentSeason: root.cropNaturallyInSeason(crop)
+                                onActivated: { root.selectedSeed=cropIndex; root.openPanel("") }
+                            }
+                        }
+                    }
+                    Column {
+                        visible: root.panel === "tools"
+                        width: parent.width
+                        spacing: 8
+                        UiText { width: parent.width; text: root.plotInfo(root.selectedPlot) }
+                        UiText {
+                            width: parent.width
+                            visible: root.needsWater
+                            text: tr("irrigate")+" | "+root.wateringTargets(root.selectedPlot).map(function(i){return "#"+(i+1)}).join(", ")
+                        }
+                        IconButton {
+                            width: parent.width
+                            iconSource: Qt.resolvedUrl("assets/ui/fertilizer.svg")
+                            text: tr("fertilize")+" | "+fmt(Number(inventory.fertilizer||0))
+                            enabled: !!root.selectedPlotState.crop && !root.selectedPlotReady && !root.selectedPlotState.fertilized && inventory.fertilizer > 0
+                            onActivated: { root.openPanel(""); root.fertilize(root.selectedPlot) }
+                        }
+                    }
                 }
             }
         }

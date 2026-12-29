@@ -273,5 +273,9 @@
   "msg_partial_day_recovered": "已从中断的日期切换中恢复能量。",
   "msg_transition_busy": "当前已有过渡动画正在进行。",
   "msg_harvest_before_fertilize": "请先收获成熟作物，再进行施肥。",
-  "msg_transaction_failed": "操作已安全取消，没有丢失任何内容。"
+  "msg_transaction_failed": "操作已安全取消，没有丢失任何内容。",
+  "sow": "播种",
+  "irrigate": "浇水",
+  "pick": "收获",
+  "dismiss": "关闭"
 }

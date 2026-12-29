@@ -273,5 +273,9 @@
   "msg_partial_day_recovered": "Energie nach einem unterbrochenen Tageswechsel wiederhergestellt.",
   "msg_transition_busy": "Ein Übergang läuft bereits.",
   "msg_harvest_before_fertilize": "Ernte reife Pflanzen, bevor du sie düngst.",
-  "msg_transaction_failed": "Die Transaktion wurde sicher abgebrochen. Nichts ging verloren."
+  "msg_transaction_failed": "Die Transaktion wurde sicher abgebrochen. Nichts ging verloren.",
+  "sow": "Säen",
+  "irrigate": "Gießen",
+  "pick": "Ernten",
+  "dismiss": "Schließen"
 }

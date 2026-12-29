@@ -273,5 +273,9 @@
   "msg_partial_day_recovered": "Yarım kalan gün geçişinden enerji kurtarıldı.",
   "msg_transition_busy": "Bir geçiş zaten devam ediyor.",
   "msg_harvest_before_fertilize": "Gübrelemeden önce hazır ürünü hasat et.",
-  "msg_transaction_failed": "İşlem güvenli biçimde iptal edildi. Hiçbir şey kaybolmadı."
+  "msg_transaction_failed": "İşlem güvenli biçimde iptal edildi. Hiçbir şey kaybolmadı.",
+  "sow": "Ek",
+  "irrigate": "Sula",
+  "pick": "Hasat",
+  "dismiss": "Kapat"
 }

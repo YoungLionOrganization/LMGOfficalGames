@@ -273,5 +273,9 @@
   "msg_partial_day_recovered": "Se recuperó energía tras un cambio de día interrumpido.",
   "msg_transition_busy": "Ya hay una transición en curso.",
   "msg_harvest_before_fertilize": "Cosecha los cultivos maduros antes de fertilizarlos.",
-  "msg_transaction_failed": "La transacción se canceló de forma segura. No se perdió nada."
+  "msg_transaction_failed": "La transacción se canceló de forma segura. No se perdió nada.",
+  "sow": "Sembrar",
+  "irrigate": "Regar",
+  "pick": "Cosechar",
+  "dismiss": "Cerrar"
 }

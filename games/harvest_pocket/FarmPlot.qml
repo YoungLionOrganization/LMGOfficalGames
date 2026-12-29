@@ -194,7 +194,20 @@ Item {
         Image { anchors.centerIn: parent; width: 26; height: 26; source: Qt.resolvedUrl("assets/ui/locked.svg"); fillMode: Image.PreserveAspectFit }
     }
 
-    TapHandler { enabled: root.unlocked; onTapped: root.activated(root.plotIndex) }
+    property int revision
+    signal inspect(int index)
+    TapHandler {
+        enabled: root.unlocked
+        gesturePolicy: TapHandler.DragThreshold
+        property int started: -1
+        onPressedChanged: if (pressed) started = root.revision
+        onCanceled: started = -1
+        onLongPressed: if (started === root.revision) {
+            started = -1
+            root.inspect(root.plotIndex)
+        }
+        onTapped: if (started === root.revision) root.activated(root.plotIndex)
+    }
     HoverHandler { id: hover; enabled: root.unlocked }
     scale: hover.hovered && !root.reducedMotion ? 1.025 : 1.0
     Behavior on scale { NumberAnimation { duration: root.reducedMotion ? 0 : 100 } }

@@ -273,5 +273,9 @@
   "msg_partial_day_recovered": "中断された日の切り替えからエネルギーを復旧しました。",
   "msg_transition_busy": "現在、切り替え処理が進行中です。",
   "msg_harvest_before_fertilize": "肥料を使う前に、収穫可能な作物を収穫してください。",
-  "msg_transaction_failed": "処理は安全にキャンセルされました。何も失われていません。"
+  "msg_transaction_failed": "処理は安全にキャンセルされました。何も失われていません。",
+  "sow": "植える",
+  "irrigate": "水やり",
+  "pick": "収穫",
+  "dismiss": "閉じる"
 }

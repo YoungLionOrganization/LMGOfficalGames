@@ -66,6 +66,8 @@ Item {
                     UiText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.max(38, parent.width - 25)
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 9
                         text: modelData.text
                         colorToken: root.currentIndex === modelData.index ? "color.background" : "color.text"
                         sizeToken: "metric.font.xs"
@@ -90,6 +92,8 @@ Item {
                     UiText {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 9
                         text: modelData.text
                         colorToken: root.currentIndex === modelData.index ? "color.background" : "color.text"
                         sizeToken: "metric.font.xs"
@@ -142,6 +146,8 @@ Item {
                     UiText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.max(45, parent.width - 36)
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 9
                         text: modelData.text
                         colorToken: root.currentIndex === modelData.index ? "color.background" : "color.text"
                         sizeToken: "metric.font.xs"

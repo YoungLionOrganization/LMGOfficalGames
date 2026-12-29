@@ -273,5 +273,9 @@
   "msg_partial_day_recovered": "Recovered energy from an interrupted day change.",
   "msg_transition_busy": "A transition is already in progress.",
   "msg_harvest_before_fertilize": "Harvest ready crops before fertilizing.",
-  "msg_transaction_failed": "The transaction was cancelled safely. Nothing was lost."
+  "msg_transaction_failed": "The transaction was cancelled safely. Nothing was lost.",
+  "sow": "Plant",
+  "irrigate": "Water",
+  "pick": "Harvest",
+  "dismiss": "Close"
 }
