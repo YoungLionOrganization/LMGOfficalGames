@@ -2396,7 +2396,17 @@ FocusScope {
         }
     }
 
+    // The host event filter emits a logical action and then forwards the
+    // original key. Older hosts still use the raw key fallback below.
+    function handledByHost(event) {
+        if (typeof GameInput === "undefined" || typeof GameInput.actionForKey !== "function" ||
+                typeof GameInput.isPressed !== "function") return false
+        var action = GameInput.actionForKey(event.key, event.nativeScanCode || 0, event.text || "")
+        return !!(action && action !== "pause" && GameInput.isPressed(action))
+    }
+
     Keys.onPressed: function(event) {
+        if (handledByHost(event)) { event.accepted = true; return }
         if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
             gestureRevision++
             if (panel) { openPanel(""); event.accepted = true }

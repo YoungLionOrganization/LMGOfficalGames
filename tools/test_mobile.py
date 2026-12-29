@@ -50,6 +50,10 @@ QtObject {
  property double rng: 77
  function nextInt(lo,hi){rng=(1664525*rng+1013904223)%4294967296;return lo+(rng%(hi-lo+1))}
  signal changed()
+ signal actionPressed(string action, real value)
+ property string held: ""
+ function isPressed(action){return held===action}
+ function actionForKey(key,scan,text){return held}
  function color(k){return ({"color.primary":"#d59b62","color.accent":"#9bca88","color.special":"#f8c167","color.background":dark?"#160e0a":"#faf8f5","color.text":dark?"#faf8f5":"#160e0a","color.textMuted":dark?"#d9d7d3":"#57514d","color.border":"#735844","color.surfaceRaised":dark?"#322017":"#eee5da"})[k] || (dark?"#442d22":"#dbcec0")}
  function number(k){if(k.indexOf("Scale")>=0)return 1;return ({"metric.font.xs":10,"metric.font.sm":11,"metric.font.md":12,"metric.font.lg":14,"metric.font.xl":16,"metric.font.2xl":18,"metric.control.sm":36,"alias.card.padding":16,"alias.card.gap":12,"alias.page.padding":16,"alias.card.radius":10,"alias.card.borderWidth":1})[k]*(k.indexOf("font")>=0?scale:1)||8}
  function surface(k){return {}}
@@ -136,6 +140,12 @@ def harvest_pocket():
     assert js(
         "farmGrid.mapToItem(scroll,0,0).y+farmGrid.children[0].height*2+5 <= scroll.height"
     )
+    # GameInput emits before QQuickWindow delivers the same raw key.
+    js("GameInput.held='move_right';GameInput.actionPressed('move_right',1)")
+    key(Qt.Key_Right)
+    js("GameInput.held=''")
+    assert js("selectedPlot===1"), "duplicate movement"
+    key(Qt.Key_Left)
     p = pos()
     dev = QTest.createTouchDevice()
     t = QTest.touchEvent(v, dev)
@@ -233,6 +243,12 @@ def gem_cascade():
     def snapshot():
         return js("JSON.stringify([board,specials,movesLeft,boosters,score,ice])")
 
+    # GameInput emits before QQuickWindow delivers the same raw key.
+    js("GameInput.held='move_right';GameInput.actionPressed('move_right',1)")
+    key(Qt.Key_Right)
+    js("GameInput.held=''")
+    assert js("cursor===1"), "duplicate movement"
+    key(Qt.Key_Left)
     before = snapshot()
     key(Qt.Key_H)
     assert js('selected===-1 && hintCells.length>0 && gameState==="Idle"')

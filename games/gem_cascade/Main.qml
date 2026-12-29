@@ -861,6 +861,13 @@ FocusScope {
         var y = Math.max(0, Math.min(rows - 1, yOf(cursor) + dy))
         cursor = idx(x, y)
     }
+    function backOrPause() {
+        if (tutorial.open) { tutorial.open = false; tutorial.dismissed() }
+        else if (practicing) leaveLesson()
+        else if (boosterMode || dragFrom >= 0 || selected >= 0) cancelTarget()
+        else togglePause()
+    }
+
     function togglePause() {
         if (practicing) { leaveLesson(); return }
         if (gameState === "Paused") {
@@ -1129,13 +1136,18 @@ FocusScope {
     function keyMatches(e, logicalKey, physicalName) { return e.key === logicalKey || (physicalName && physicalKey(e, physicalName)) }
 
     Keys.priority: Keys.BeforeItem
+    // The host event filter emits a logical action and then forwards the
+    // original key. Older hosts still use the raw key fallback below.
+    function handledByHost(event) {
+        if (typeof GameInput === "undefined" || typeof GameInput.actionForKey !== "function" ||
+                typeof GameInput.isPressed !== "function") return false
+        var action = GameInput.actionForKey(event.key, event.nativeScanCode || 0, event.text || "")
+        return !!(action && GameInput.isPressed(action))
+    }
+
     Keys.onPressed: function(e) {
-        if (e.key === Qt.Key_Escape || e.key === Qt.Key_Back) {
-            if (tutorial.open) { tutorial.open = false; tutorial.dismissed() }
-            else if (practicing) leaveLesson()
-            else if (boosterMode || dragFrom >= 0 || selected >= 0) cancelTarget()
-            else togglePause()
-        }
+        if (handledByHost(e)) { e.accepted = true; return }
+        if (e.key === Qt.Key_Escape || e.key === Qt.Key_Back) backOrPause()
         else if (tutorial.open) return
         else if (keyMatches(e, Qt.Key_P, "p")) root.togglePause()
         else if (e.key === Qt.Key_Left || keyMatches(e, Qt.Key_A, "a")) root.moveCursor(-1, 0)
@@ -1451,6 +1463,7 @@ FocusScope {
         target: typeof GameInput !== "undefined" ? GameInput : null
         ignoreUnknownSignals: true
         function onActionPressed(action, value) {
+            if (action === "pause") { root.backOrPause(); return }
             if (tutorial.open) return
             if (action === "move_left") root.moveCursor(-1, 0)
             else if (action === "move_right") root.moveCursor(1, 0)
@@ -1458,7 +1471,6 @@ FocusScope {
             else if (action === "down") root.moveCursor(0, 1)
             else if (action === "fire" || action === "select") root.requestTap(root.cursor)
             else if (action === "hint") root.hintPair()
-            else if (action === "pause") root.togglePause()
         }
     }
 
