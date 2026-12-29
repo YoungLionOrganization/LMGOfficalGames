@@ -395,7 +395,8 @@ def validate_audio_contract(manifest):
         fail("audio component shadows inherited QQuickItem.enabled; this produces property-cache override warnings")
     if re.search(r'GameAudio\.(?:playEffect|preload)\([^\n\)]*,', a):
         fail("multi-argument GameAudio calls are forbidden; host contract is single URL")
-    for marker in ["GameAudio.playEffect", "GameAudio.preload", "preferLocalBackend", "playLocal(name)", "active: true"]:
+    for marker in ["GameAudio.playEffect", "GameAudio.preload", "preferLocalBackend", "preferLocalBackend && playLocal(name)", "active: bus.preferLocalBackend",
+                   'Qt.platform.os === "android"', 'Qt.platform.os === "ios"', "if (!preferLocalBackend) preloadHost()"]:
         if marker not in a: fail(f"host/mobile audio routing marker missing: {marker}")
     for marker in ["import QtMultimedia", "MediaPlayer", "AudioOutput", "Qt.resolvedUrl(rel)"]:
         if marker not in f: fail(f"local QtMultimedia fallback marker missing: {marker}")
@@ -411,7 +412,7 @@ def validate_audio_contract(manifest):
             except Exception:
                 bad_wav.append(wav_path.name)
         if bad_wav: fail(f"invalid/unreadable WAV assets: {bad_wav}")
-        else: ok(f"audio contract: desktop/mobile MediaPlayer-first + host GameAudio fallback + {len(sfx)} valid local WAV SFX assets")
+        else: ok(f"audio contract: desktop GameAudio + mobile MediaPlayer with host fallback + {len(sfx)} valid local WAV SFX assets")
 
 def main():
     manifest=validate_json_and_i18n(); validate_qrc(); validate_svg(); validate_qml_static(); validate_version(manifest); validate_save_contract(); validate_build_and_postbuild_contract(); validate_audio_contract(manifest); gameplay_simulation(); validate_node_regressions()

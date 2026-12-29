@@ -10,7 +10,7 @@ Item {
     property bool hostAvailable: false
     property bool hostPreloaded: false
     property string lastBackend: "none"
-    readonly property bool preferLocalBackend: true
+    readonly property bool preferLocalBackend: Qt.platform.os === "android" || Qt.platform.os === "ios"
 
     readonly property var paths: ({
         "button":"../assets/sfx/button.wav",
@@ -93,8 +93,8 @@ Item {
         // same QtMultimedia MediaPlayer path that is known to work for current
         // LeoMiniGames market RCCs. Desktop prefers the host mixer so the main
         // application's audio group/volume policy remains authoritative.
-        if (playLocal(name)) return
-        if (playHost(name)) return
+        if (preferLocalBackend && playLocal(name)) return
+        playHost(name)
     }
 
     function pauseAll() {
@@ -109,7 +109,7 @@ Item {
 
     Loader {
         id: localLoader
-        active: true
+        active: bus.preferLocalBackend
         asynchronous: true
         source: "LocalAudioFallback.qml"
         onLoaded: {
@@ -122,9 +122,7 @@ Item {
 
     Component.onCompleted: {
         probeHost()
-        // Local MediaPlayer is the primary backend on every platform. Avoid
-        // eagerly preloading the same RCC WAVs through the host as well; that
-        // produced duplicate FFmpeg/temp-file work and noisy runtime logs.
-        localLoader.active = true
+        // Some desktop releases ship the host mixer without QtMultimedia QML.
+        if (!preferLocalBackend) preloadHost()
     }
 }
