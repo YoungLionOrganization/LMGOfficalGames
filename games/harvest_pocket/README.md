@@ -1,4 +1,4 @@
-# Harvest Pocket 7.4.2 — Town Market Stability Patch
+# Harvest Pocket 7.5.0
 
 <img src="assets/icon.svg" width="80" height="80" alt="Harvest Pocket icon">
 
@@ -8,7 +8,9 @@
 
 [All games](../../README.md#games) · [Get LeoMiniGames](https://github.com/YoungLionOrganization/LeoMiniGames/releases)
 
-Harvest Pocket is an official LeoMiniGames farming simulation designed for desktop and mobile, including low-end devices. Version 7.4.2 is a backward-compatible Town Market recovery/stability PATCH. It repairs interrupted v7.4.0/v7.4.1 day-transition saves that could leave mature crops effectively unharvestable, makes harvest/day/economy rollback exact, hardens malformed-save normalization, blocks hidden Farm input during transitions/other tabs, and retains the full Town Market, Smart Fields, Living Seasons, responsive-navigation and host-audio feature set.
+Harvest Pocket is a farming simulation for desktop and mobile. In 7.5.0 the field opens above the fold. Tap a plot to act or hold it to inspect. The seed button opens the catalogue. Smart Fields shows the forecast and previews batch work in plot order.
+
+Track an accepted order in the market to select a seed, recipe or animal page. Forecasts count base and fertilizer yield assuming future watering. Planting follows season and greenhouse restrictions. Existing crops survive season changes. Sell surplus reserves all accepted orders. The separate single sale still sells the highest quality first.
 
 ## Highlights
 
@@ -42,7 +44,7 @@ On touch devices, plot actions are explicit: tapping an empty plot plants the se
 
 ## Save compatibility
 
-Harvest Pocket 7.4 uses internal save schema 4. v7.4.2 deliberately keeps that schema and adds an internal `repairRevision` marker (current revision 3) rather than inventing a new schema for a recovery-only change. `snapshot_v4` is canonical. Normalized compatibility mirrors are still written to `snapshot_v3` and `snapshot_v2`; v4-only terminal order states are mapped to the older cooldown representation in those mirrors so a temporary downgrade does not strand the board. The manifest deliberately keeps host `save_version: 1`, matching v6.4.x, so old host slots remain loadable. v7.3/v7.2 snapshots promote to schema 4 on load; older v6.4 scalar/object state still uses the verified `load/get/set/save` migration path.
+Harvest Pocket 7.5 uses internal save schema 4. v7.4.2 deliberately keeps that schema and adds an internal `repairRevision` marker (current revision 3) rather than inventing a new schema for a recovery-only change. `snapshot_v4` is canonical. Normalized compatibility mirrors are still written to `snapshot_v3` and `snapshot_v2`; v4-only terminal order states are mapped to the older cooldown representation in those mirrors so a temporary downgrade does not strand the board. The manifest deliberately keeps host `save_version: 1`, matching v6.4.x, so old host slots remain loadable. v7.3/v7.2 snapshots promote to schema 4 on load; older v6.4 scalar/object state still uses the verified `load/get/set/save` migration path.
 
 Legacy migration intentionally preserves:
 
@@ -64,7 +66,7 @@ With Python 3.11 or newer and Qt 6's `rcc` installed, run
 python tools/build_game.py harvest_pocket --rcc /path/to/rcc
 ```
 
-If `rcc` is on `PATH`, omit `--rcc`. The build writes `harvest_pocket-7.4.2.rcc`
+If `rcc` is on `PATH`, omit `--rcc`. The build writes `harvest_pocket-7.5.0.rcc`
 and its SHA-256 checksum to this game's `dist/` directory. Open the package in
 LeoMiniGames 0.6.2 or newer.
 
@@ -94,10 +96,10 @@ Normally `build.bat` can be run without `-Rcc`; the selected kit is printed befo
 Successful builds create:
 
 ```text
-dist/harvest_pocket-7.4.2.rcc
-dist/harvest_pocket-7.4.2.rcc.sha256
-release/HarvestPocket_7.4.2_Source.zip
-release/HarvestPocket_7.4.2_Source.zip.sha256
+dist/harvest_pocket-7.5.0.rcc
+dist/harvest_pocket-7.5.0.rcc.sha256
+release/HarvestPocket_7.5.0_Source.zip
+release/HarvestPocket_7.5.0_Source.zip.sha256
 ```
 
 
@@ -211,3 +213,5 @@ No save-schema bump is required because zone selection, field state, coverage an
 - Board Refresh now guarantees a visibly distinct replacement order for every refreshable slot instead of sometimes consuming a refresh on an identical early-game card.
 - Board Refresh disables when every unlocked order is Accepted, since Accepted orders are intentionally preserved.
 - Save schema remains v4; no migration bump is required.
+
+Run `python tools/test_mobile.py harvest_pocket` from the repository root after building with PySide6 Essentials 6.9.3 installed. It checks the RCC against source bytes and exercises Qt Quick with synthetic host services.

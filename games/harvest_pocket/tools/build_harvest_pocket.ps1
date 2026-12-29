@@ -309,7 +309,7 @@ Remove-Item -LiteralPath $Output -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $HashFile -Force -ErrorAction SilentlyContinue
 
 Write-Host '[5/7] RCC build'
-$rccResult = Invoke-NativeCaptured -FilePath $RccPath -ArgumentList @('--binary', 'mod.qrc', '-o', $Output)
+$rccResult = Invoke-NativeCaptured -FilePath $RccPath -ArgumentList @('--binary', '--format-version', '3', '--compress-algo', 'zlib', '--compress', '9', 'mod.qrc', '-o', $Output)
 if ([int]$rccResult.ExitCode -ne 0) {
     @($rccResult.Output) | ForEach-Object { Write-Host ([string]$_) }
     Fail ("rcc failed with exit code {0}." -f [int]$rccResult.ExitCode) 20

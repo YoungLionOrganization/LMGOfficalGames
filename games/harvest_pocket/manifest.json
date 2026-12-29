@@ -1,11 +1,11 @@
 {
   "id": "harvest_pocket",
   "name": "Harvest Pocket",
-  "version": "7.4.2",
+  "version": "7.5.0",
   "author": "YoungLion",
   "publisher": "YoungLion",
   "category": "Simulation",
-  "description": "Town Market recovery patch: repairs interrupted v7.4.0 day-transition saves, makes harvest and Next Day commits rollback-safe, adds an explicit harvest action, and strengthens runtime-logic regression coverage while preserving v7.4 save compatibility.",
+  "description": "Grow seasonal crops, plan town deliveries and sell spare produce. Inspect plots with a long press and preview batch work before spending resources.",
   "package_format": "rcc-v1",
   "entry": "Main.qml",
   "icon": "HAR",

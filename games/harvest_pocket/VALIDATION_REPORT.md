@@ -88,3 +88,7 @@ This environment does **not** contain the user's Windows Qt 6.11.1 installation 
 - final speaker loudness/haptics/frame pacing.
 
 Those remain target-runtime smoke tests. The package should not advance to v7.5 until the user confirms the v7.4.2 RCC behaves correctly in that environment.
+
+## 7.5.0
+
+Qt Quick 6.9.3 with synthetic services, Turkish at 360x640. The first plot moved from y=732 to y=111. The viewport grew from 306 to 382 pixels and retained that height for a mature plot. At 640x360 the viewport grew from 67 to 159 pixels. Device input and audio still need Android verification.

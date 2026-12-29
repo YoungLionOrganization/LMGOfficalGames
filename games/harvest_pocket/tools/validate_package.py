@@ -20,7 +20,7 @@ def load_json(p):
 
 manifest=load_json(ROOT/'manifest.json')
 check(manifest.get('id')=='harvest_pocket','manifest id mismatch')
-check(manifest.get('version')=='7.4.2','manifest version must be 7.4.2')
+check(manifest.get('version')=='7.5.0','manifest version must be 7.5.0')
 check(manifest.get('save_version')==1,'host save_version must remain 1 for v6.4 slot compatibility; internal schema is v4')
 check(manifest.get('package_format')=='rcc-v1','package_format mismatch')
 check(manifest.get('entry')=='Main.qml','entry mismatch')

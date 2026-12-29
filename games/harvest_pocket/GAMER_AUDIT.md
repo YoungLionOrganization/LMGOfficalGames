@@ -109,3 +109,7 @@ A historical interrupted-day save is re-audited even if v7.4.1 already wrote its
 Input behavior is also less surprising: Farm controls no longer react behind Animals/Market/Workshop/Journal, and gameplay actions are ignored during day/tab transitions. Harvest-ready plots cannot consume fertilizer from keyboard or batch actions.
 
 The Node logic harness verifies the same JavaScript function bodies used by QML, including randomized action sequences and forced mid-transaction failures. The actual rendered Qt controls, real mouse/touch focus behavior and host save restart still need the built RCC in LeoMiniGames; those are not claimed as physically tested here.
+
+## 7.5.0
+
+Hold a field to inspect it without spending energy. Open Smart Fields to review costs and the exact plot order. A market sale preview reserves every accepted order for the same item.

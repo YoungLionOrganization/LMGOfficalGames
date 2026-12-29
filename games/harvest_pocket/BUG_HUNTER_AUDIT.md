@@ -194,3 +194,7 @@ Concrete findings and fixes:
 `tools/test_runtime_logic.js` extracts and executes the **actual named JavaScript function bodies from `Main.qml`** with the real `js/FarmData.js` in a deterministic Node VM. It covers fresh plant/water/day/harvest, the real `interact()` harvest route, injected harvest/day/sell/order/project failures, revision-2 save recovery, malformed state normalization, mature-crop fertilizer rejection, snapshot round-trip and 1,500 randomized QML-logic actions with state invariants. This closes the previous gap where a separately reimplemented Python model could pass while QML logic regressed.
 
 This is still not a Qt renderer/host execution test. QML bindings, visual geometry, actual `GameSave` disk I/O and device input/audio remain target-runtime smoke-test responsibilities.
+
+## 7.5.0
+
+The harvest button used to add 49 pixels to the compact action bar. Four fixed slots keep Next Day separate. Tab offsets survive switching and the selected plot is revealed after column changes.

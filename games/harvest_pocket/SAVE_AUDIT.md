@@ -78,3 +78,7 @@ A pre-action `snapshot()` is already normalized runtime state. Rollback therefor
 ### Corruption containment
 
 Save normalization now clears unknown crop ids instead of allowing `FarmData.cropById()` fallback to reinterpret them as Turnip. Nested quality inventory, crop mastery, animal counts/mood, project levels, lifetime counters, board-refresh counters and history numbers are finite-normalized. Invalid order items/statuses and invalid history item/outcome combinations are discarded/regenerated rather than entering UI/gameplay state.
+
+## 7.5.0
+
+The host slot stays at version 1 and the snapshot stays at schema 4. A refused save leaves the snapshot dirty. The background retry writes the same day. Tracking, panels and scroll positions are session state.

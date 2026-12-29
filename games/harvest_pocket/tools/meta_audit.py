@@ -21,7 +21,7 @@ for p in [ROOT/'mod.qrc', *ROOT.rglob('*.svg')]:
 
 manifest=json.loads((ROOT/'manifest.json').read_text(encoding='utf-8'))
 version=str(manifest.get('version',''))
-check(version=='7.4.2',f'manifest version expected 7.4.2, got {version}')
+check(version=='7.5.0',f'manifest version expected 7.5.0, got {version}')
 for p in [ROOT/'build_mod.sh',ROOT/'build_mod.bat',ROOT/'build.bat',ROOT/'tools'/'build_harvest_pocket.ps1']:
     check(p.is_file(),f'release script missing: {p.relative_to(ROOT)}')
 shell_script = ROOT / 'build_mod.sh'

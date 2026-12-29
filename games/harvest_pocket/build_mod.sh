@@ -58,7 +58,7 @@ echo "[4/6] Running release-tree meta audit..."
 echo "[5/6] Building RCC..."
 mkdir -p "$OUTPUT_DIR"
 rm -f "$OUTPUT" "$HASH"
-"$RCC_BIN" --binary mod.qrc -o "$OUTPUT"
+"$RCC_BIN" --binary --format-version 3 --compress-algo zlib --compress 9 mod.qrc -o "$OUTPUT"
 [[ -s "$OUTPUT" ]] || { echo "[ERROR] RCC output missing/empty: $OUTPUT" >&2; exit 20; }
 
 echo "[6/6] Hashing output..."
