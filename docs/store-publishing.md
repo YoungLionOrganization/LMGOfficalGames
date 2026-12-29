@@ -1,5 +1,19 @@
 # Publish to the LeoMiniGames store
 
+## GitHub Actions
+
+Open [Publish to LeoMiniGames](https://github.com/YoungLionOrganization/LMGOfficalGames/actions/workflows/publish-store.yml) and select `main`. Pushes and pull requests only build games.
+
+1. Choose a folder ID, for example `harvest_pocket`, or leave `all`. Leave **approval** blank and run the preview. No store token is used.
+2. Review the versions in the run summary. To approve, a repository maintainer or admin starts a **new** run on `main` with the same selection and pastes the summary's full `game@commit` value into **approval**.
+3. Check the results for each uploaded game. For partial failures, preview again. A changed main commit, different selection or re-run cannot reuse that approval.
+
+The manual dispatch itself is the approval. It covers the selected source revision and scope. The publisher checks the live catalog again, so `all` covers every eligible release at execution time. To limit approval to one game, specify its folder. Equal versions are skipped even if a package needs rebuilding. Use a new patch version for a replacement.
+
+The publish step reads the Actions secret `RAW_ADMIN_TOKEN` through standard input. Never paste it into a workflow input. The role check applies to this workflow. Restrict who can modify trusted workflows and publisher code. RCC packages use zlib for Android compatibility.
+
+## Local command
+
 From the repository root, check all local versions against the public catalog.
 
 ```sh
