@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-VERSION="6.7.0"
+VERSION="6.8.0"
 OUTPUT="$PWD/gem_cascade-${VERSION}.rcc"
 SMOKE_BUILD="$PWD/.build/qt_rcc_smoke"
 RCC_INPUT="${1:-rcc}"
@@ -58,7 +58,7 @@ echo "[1/5] Validating source, QRC contract, i18n, gameplay and build contract..
 echo
 echo "[2/5] Building binary RCC..."
 rm -f "$OUTPUT"
-"$RCC_EXE" --binary "$PWD/mod.qrc" -o "$OUTPUT"
+"$RCC_EXE" --binary --format-version 3 --compress-algo zlib --compress 9 "$PWD/mod.qrc" -o "$OUTPUT"
 [ -s "$OUTPUT" ] || { echo "[ERROR] RCC returned success but output is missing/empty." >&2; exit 1; }
 
 if [ "${GEM_CASCADE_SKIP_QT_SMOKE:-0}" = "1" ]; then

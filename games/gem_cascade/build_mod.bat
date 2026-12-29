@@ -2,7 +2,7 @@
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 
-set "VERSION=6.7.0"
+set "VERSION=6.8.0"
 set "OUTPUT=%CD%\gem_cascade-%VERSION%.rcc"
 set "SMOKE_BUILD=%CD%\.build\qt_rcc_smoke"
 set "RCC_INPUT=%~1"
@@ -92,7 +92,7 @@ rem ---------------------------------------------------------------------------
 echo.
 echo [2/5] Building binary RCC...
 if exist "%OUTPUT%" del /q "%OUTPUT%"
-"%RCC_EXE%" --binary "%CD%\mod.qrc" -o "%OUTPUT%"
+"%RCC_EXE%" --binary --format-version 3 --compress-algo zlib --compress 9 "%CD%\mod.qrc" -o "%OUTPUT%"
 if errorlevel 1 goto :fail
 if not exist "%OUTPUT%" (
     echo [ERROR] rcc returned success but output is missing.

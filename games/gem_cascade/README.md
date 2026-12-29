@@ -1,4 +1,4 @@
-# Gem Cascade 6.7.0
+# Gem Cascade 6.8.0
 
 <img src="assets/icon.png" width="80" height="80" alt="Gem Cascade icon">
 
@@ -8,7 +8,9 @@
 
 [All games](../../README.md#games) · [Get LeoMiniGames](https://github.com/YoungLionOrganization/LeoMiniGames/releases)
 
-Gem Cascade is the LeoMiniGames `gem_cascade` external RCC match-3 game. Version 6.7.0 is a mobile-polish release based on physical-phone feedback from 6.6.0.
+Gem Cascade is a Level 2 match-3 game for LeoMiniGames. In 6.8.0, hold a special to preview its first effect, or drag toward a neighbor to inspect the swap. Hints show a row, column, direction and benefit without selecting a gem. Escape or Back cancels targeting.
+
+Open Guide and choose Special workshop for three one-move lessons. Press Hint once for a starting cell and again for the pair. You can use another valid solution. Close returns to the campaign with your moves and boosters intact.
 
 ## 6.7.0 changes
 
@@ -59,7 +61,7 @@ With Python 3.11 or newer and Qt 6's `rcc` installed, run
 python tools/build_game.py gem_cascade --rcc /path/to/rcc
 ```
 
-If `rcc` is on `PATH`, omit `--rcc`. The build writes `gem_cascade-6.7.0.rcc`
+If `rcc` is on `PATH`, omit `--rcc`. The build writes `gem_cascade-6.8.0.rcc`
 and its SHA-256 checksum to this game's `dist/` directory. Open the package in
 LeoMiniGames 0.6.2 or newer.
 
@@ -83,7 +85,7 @@ Linux/macOS:
 Output:
 
 ```text
-gem_cascade-6.7.0.rcc
+gem_cascade-6.8.0.rcc
 ```
 
 The default build is fail-closed: source validation → RCC build → mounted-resource/QQmlEngine smoke. `GEM_CASCADE_SKIP_QT_SMOKE=1` is an explicit unverified bypass only.
@@ -132,3 +134,9 @@ Audio startup was also hardened: local RCC MediaPlayer remains primary and host 
 ## License
 
 [GPL-3.0-or-later](LICENSE).
+
+## Reproducing 6.8.0 checks
+
+Run `node tools/test_campaign_balance.js --intersections` from this game directory. Each of levels 15, 24, 40 and 120 runs with seeds `100000 * level + 1..125`. The JSON reports totals per level. Drought counts boards where a color has fewer than five gems. Chains record the maximum cascade per playthrough. The opening, partial refill and shuffle probes use a separate RNG from the booster-free campaign run.
+
+After building, run `python tools/test_mobile.py gem_cascade` from the repository root with PySide6 6.9.3 installed. This mounts the binary, checks resource bytes, exercises gestures and reloads synthetic snapshots.

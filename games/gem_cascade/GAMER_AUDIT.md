@@ -31,3 +31,7 @@ The desktop pass prioritizes predictable visuals and controls: plain SVG renderi
 The player now receives useful hints rather than merely the first legal swap. Board starts have more agency, colour distribution is less drought-prone, and refill is less likely to force a no-move shuffle immediately after a clear. The system deliberately does not guarantee cascades or objective colours; randomness remains meaningful.
 
 Measured algorithm sample: 500 opening/refill boards, ~10.36 legal opening moves average, 5.14 opening colour-spread average, 4.82 refill-spread average, 0 dead refills, and smart hint beat the first legal move in 427/500 sampled boards.
+
+## 6.8.0
+
+On the same 125 seeds per level, the booster-free hint bot cleared 15, 24, 40 and 120 respectively 95, 65, 77 and 58 times before the change and 103, 76, 79 and 68 times after it. All 500 initial boards had legal moves. No dead refill or shuffle appeared. Keep the existing move budgets. Bot results do not measure human completion.

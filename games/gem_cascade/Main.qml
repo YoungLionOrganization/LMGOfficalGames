@@ -11,7 +11,7 @@ FocusScope {
     readonly property int cols: 8
     readonly property int rows: 8
     readonly property int gemTypes: 6
-    readonly property string version: "6.7.0"
+    readonly property string version: "6.8.0"
     readonly property var gemFiles: ["ruby.svg", "sapphire.svg", "emerald.svg", "sunstone.svg", "amethyst.svg", "pearl.svg"]
     // Gameplay-semantic colors stay stable across themes; shape + symbol also distinguish every gem.
     readonly property var gemColors: ["#e05252", "#4b8dec", "#45ad6f", "#e8b53f", "#9b6bd3", "#e77f45"]

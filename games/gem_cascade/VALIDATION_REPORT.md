@@ -65,3 +65,7 @@ This environment does not provide the user's Qt 6.11.1 Android kit or a physical
 - BoardLogic generation/shuffle/cascade stress: 300 iterations PASS.
 - Smart campaign simulation: 180 runs at 92.2% average completion in the sampled 12-seed pass. This is a feasibility signal, not a human-fun score.
 - Booster economy replay-farming regression: PASS.
+
+## 6.8.0
+
+The Qt Quick fixture at level 120 rendered a 296-pixel board at 320x568 and a 336-pixel board at 640x360. The earlier layout measured 146 and 120 pixels respectively. Synthetic host tests exercise reverse swaps, preview, cancellation, phase rollback, practice isolation, legacy loading and reward replay. Android gesture delivery, hardware vibration and speaker output need separate device verification.

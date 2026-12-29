@@ -1,11 +1,11 @@
 {
   "id": "gem_cascade",
   "name": "Gem Cascade",
-  "version": "6.7.0",
+  "version": "6.8.0",
   "author": "YoungLion",
   "publisher": "YoungLion",
   "category": "Puzzle",
-  "description": "Polished responsive match-3 campaign with direct special activation/combinations, Nova gems, Android-ready SFX routing, distinct special/booster icons, subtle impact shake/flash, optional vibration, objectives, stars, safe saves and desktop/mobile controls. Progression now awards non-farmable boosters on new clears, first 3-star achievements and 5-level milestones.",
+  "description": "Match gems on an 8x8 board, preview special combinations and practice three challenges in the workshop. Goal-aware hints explain a move without spending it.",
   "package_format": "rcc-v1",
   "entry": "Main.qml",
   "icon": "GEM",

@@ -46,3 +46,7 @@
 - Fixed `GemCell.qml` radius bindings that produced repeated `Unable to assign [undefined] to double` diagnostics on Windows.
 - Removed `enabled` property shadowing from audio QML components.
 - Added deterministic non-farmable booster progression and reward regression coverage.
+
+## 6.8.0
+
+Completed colors were still scored. Fixed-board tests cover the remaining count, creation on ice, a required Bomb and last-move activation. Suspending a one-shot booster must recover the entire prior state. Capture stable snapshots at settlement before the save debounce and never during the intermediate stock deduction.
