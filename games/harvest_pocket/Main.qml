@@ -230,6 +230,7 @@ FocusScope {
     function restorePosition() {
         if (!restorePending || pendingTab >= 0) return
         restorePending = false
+        farmGrid.forceLayout()
         mainColumn.forceLayout()
         scroll.cancelFlick()
         scroll.contentY = Math.max(0, Math.min(offsets[activeTab], scroll.contentHeight - scroll.height))
