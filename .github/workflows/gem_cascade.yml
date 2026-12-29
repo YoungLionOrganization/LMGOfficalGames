@@ -40,6 +40,8 @@ jobs:
         env:
           GAME: gem_cascade
         run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libegl1 libgl1 libxkbcommon0 fonts-dejavu-core
           python3 -m venv "$RUNNER_TEMP/mobile"
           source "$RUNNER_TEMP/mobile/bin/activate"
           python -m pip install PySide6-Essentials==6.9.3
